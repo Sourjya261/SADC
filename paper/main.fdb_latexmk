@@ -1,13 +1,13 @@
 # Fdb version 4
-["bibtex main"] 1797343842.76847 "main.aux" "main.bbl" "main" 1797345095.32913 0
+["bibtex main"] 1797345305.27098 "main.aux" "main.bbl" "main" 1797345306.83584 0
   "./references.bib" 1797335784.14799 3904 c5b103d0a66dd8b794c2894d19da240c ""
   "/usr/local/texlive/2026/texmf-dist/bibtex/bst/natbib/plainnat.bst" 1233624470 26816 ffe5423d2019860bad9f54bc402fac15 ""
-  "main.aux" 1797345095.14272 17146 1941536b43af328861aa0d70d24e84c2 "pdflatex"
+  "main.aux" 1797345306.65984 17342 896838e771f0d5cfde122f2c6f3566a1 "pdflatex"
   (generated)
   "main.bbl"
   "main.blg"
   (rewritten before read)
-["pdflatex"] 1797345093.78929 "main.tex" "main.pdf" "main" 1797345095.32925 0
+["pdflatex"] 1797345305.37504 "main.tex" "main.pdf" "main" 1797345306.83596 0
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc" 1254269338 2375 baa924870cfb487815765f9094cf3728 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc" 1202520719 3486 c7eadf5dcc57b3b2d11736679f6636ba ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc" 1202520719 2405 5dcf2c1b967ee25cc46c58cd52244aed ""
@@ -218,10 +218,10 @@
   "figures/story_fig4_competition.png" 1797343360.93006 88689 c25b07e260542d18a0f4900cc488eddf ""
   "figures/story_fig5_generality.png" 1797343361.34458 184405 8b84bbb99b7cde67abb1d2c9de7f684e ""
   "figures/story_fig6_optimizer.png" 1797343390.76979 93045 7fac5b8dee0c46c827165e76dad549c9 ""
-  "main.aux" 1797345095.14272 17146 1941536b43af328861aa0d70d24e84c2 "pdflatex"
-  "main.bbl" 1797343842.83918 4215 396526635ebe8d4672872798a87e520e "bibtex main"
-  "main.out" 1797345095.14351 3210 eee98d6985046636d6d6e62ed3dbc0b6 "pdflatex"
-  "main.tex" 1797345093.52342 39566 933cd0365e498d51d4cde1f55b4486b7 ""
+  "main.aux" 1797345306.65984 17342 896838e771f0d5cfde122f2c6f3566a1 "pdflatex"
+  "main.bbl" 1797345305.37122 4215 396526635ebe8d4672872798a87e520e "bibtex main"
+  "main.out" 1797345306.66084 3394 779f85e52ac9ad4709adb6c2fea38039 "pdflatex"
+  "main.tex" 1797345303.5047 39833 04166f5d85afc260cc44ed75a4bab5a9 ""
   (generated)
   "main.aux"
   "main.log"

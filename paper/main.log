@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.7.14)  15 DEC 2026 20:01
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.7.14)  15 DEC 2026 20:05
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -890,7 +890,7 @@ al/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc}{/usr/local/texlive/202
 onts/enc/dvips/lm/lm-mathit.enc}{/usr/local/texlive/2026/texmf-dist/fonts/enc/d
 vips/lm/lm-mathsy.enc}{/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm
 -ts1.enc}]
-<figures/story_fig1_one_case.png, id=98, 848.187pt x 276.9255pt>
+<figures/story_fig1_one_case.png, id=102, 848.187pt x 276.9255pt>
 File: figures/story_fig1_one_case.png Graphic file (type png)
 <use figures/story_fig1_one_case.png>
 Package pdftex.def Info: figures/story_fig1_one_case.png  used on input line 60
@@ -899,42 +899,42 @@ Package pdftex.def Info: figures/story_fig1_one_case.png  used on input line 60
 
 [2] [3 <./figures/story_fig1_one_case.png>] [4] [5{/usr/local/texlive/2026/texm
 f-dist/fonts/enc/dvips/lm/lm-mathex.enc}]
-<figures/story_fig3_window_causal.png, id=207, 794.313pt x 244.7325pt>
+<figures/story_fig3_window_causal.png, id=211, 794.313pt x 244.7325pt>
 File: figures/story_fig3_window_causal.png Graphic file (type png)
 <use figures/story_fig3_window_causal.png>
 Package pdftex.def Info: figures/story_fig3_window_causal.png  used on input li
 ne 167.
 (pdftex.def)             Requested size: 469.75502pt x 144.7382pt.
  [6 <./figures/story_fig3_window_causal.png>]
-<figures/story_fig4_competition.png, id=223, 672.111pt x 232.9065pt>
+<figures/story_fig4_competition.png, id=227, 672.111pt x 232.9065pt>
 File: figures/story_fig4_competition.png Graphic file (type png)
 <use figures/story_fig4_competition.png>
 Package pdftex.def Info: figures/story_fig4_competition.png  used on input line
  207.
 (pdftex.def)             Requested size: 432.17375pt x 149.7633pt.
  [7 <./figures/story_fig4_competition.png>]
-<figures/fig3_predictor_and_dose_response.png, id=235, 728.613pt x 268.3845pt>
+<figures/fig3_predictor_and_dose_response.png, id=239, 728.613pt x 268.3845pt>
 File: figures/fig3_predictor_and_dose_response.png Graphic file (type png)
 <use figures/fig3_predictor_and_dose_response.png>
 Package pdftex.def Info: figures/fig3_predictor_and_dose_response.png  used on 
 input line 224.
 (pdftex.def)             Requested size: 469.75502pt x 173.035pt.
  [8 <./figures/fig3_predictor_and_dose_response.png>]
-<figures/story_fig5_generality.png, id=244, 707.589pt x 245.718pt>
+<figures/story_fig5_generality.png, id=248, 707.589pt x 245.718pt>
 File: figures/story_fig5_generality.png Graphic file (type png)
 <use figures/story_fig5_generality.png>
 Package pdftex.def Info: figures/story_fig5_generality.png  used on input line 
 249.
 (pdftex.def)             Requested size: 469.75502pt x 163.13046pt.
  [9 <./figures/story_fig5_generality.png>]
-<figures/story_fig6_optimizer.png, id=256, 679.338pt x 256.5585pt>
+<figures/story_fig6_optimizer.png, id=260, 679.338pt x 256.5585pt>
 File: figures/story_fig6_optimizer.png Graphic file (type png)
 <use figures/story_fig6_optimizer.png>
 Package pdftex.def Info: figures/story_fig6_optimizer.png  used on input line 2
 76.
 (pdftex.def)             Requested size: 432.17375pt x 163.21819pt.
  [10 <./figures/story_fig6_optimizer.png>] [11] (./main.bbl [12])
-<figures/final_fig1_all10_parents.png, id=300, 1076.823pt x 316.18124pt>
+<figures/final_fig1_all10_parents.png, id=304, 1076.823pt x 316.18124pt>
 File: figures/final_fig1_all10_parents.png Graphic file (type png)
 <use figures/final_fig1_all10_parents.png>
 Package pdftex.def Info: figures/final_fig1_all10_parents.png  used on input li
@@ -950,13 +950,13 @@ LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
  ***********
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: EEE98D6985046636D6D6E62ED3DBC0B6;3210.
+(rerunfilecheck)             Checksum: 779F85E52AC9AD4709ADB6C2FEA38039;3394.
  ) 
 Here is how much of TeX's memory you used:
- 24772 strings out of 467525
- 461570 string characters out of 5418982
- 881356 words of memory out of 5000000
- 52897 multiletter control sequences out of 15000+600000
+ 24775 strings out of 467525
+ 461602 string characters out of 5418982
+ 881407 words of memory out of 5000000
+ 52899 multiletter control sequences out of 15000+600000
  715657 words of font info for 233 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  84i,13n,94p,2044b,827s stack positions out of 10000i,1000n,20000p,200000b,200000s
@@ -975,10 +975,10 @@ blic/lm/lmri10.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/lm/lm
 sy10.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/lm/lmsy8.pfb></
 usr/local/texlive/2026/texmf-dist/fonts/type1/public/lm/lmtt10.pfb></usr/local/
 texlive/2026/texmf-dist/fonts/type1/public/lm/lmtt12.pfb>
-Output written on main.pdf (14 pages, 1500716 bytes).
+Output written on main.pdf (14 pages, 1501488 bytes).
 PDF statistics:
- 416 PDF objects out of 1000 (max. 8388607)
- 346 compressed objects within 4 object streams
- 96 named destinations out of 1000 (max. 500000)
- 47784 words of extra memory for PDF output out of 51595 (max. 10000000)
+ 423 PDF objects out of 1000 (max. 8388607)
+ 353 compressed objects within 4 object streams
+ 97 named destinations out of 1000 (max. 500000)
+ 47792 words of extra memory for PDF output out of 51595 (max. 10000000)
 

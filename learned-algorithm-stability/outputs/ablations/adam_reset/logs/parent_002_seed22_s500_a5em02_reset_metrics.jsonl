@@ -1,0 +1,10 @@
+{"run_id": "parent_002_seed22_s500_a5em02_reset", "step": 2500, "train_loss": 1.7100860816299246e-07, "train_acc": 1.0, "val_loss": 4.4407278210201184e-07, "val_acc": 1.0, "param_norm": 25.89976544618462}
+{"run_id": "parent_002_seed22_s500_a5em02_reset", "step": 4500, "train_loss": 1.688782305109271e-07, "train_acc": 1.0, "val_loss": 3.9510265992248605e-07, "val_acc": 1.0, "param_norm": 25.75548732403214}
+{"run_id": "parent_002_seed22_s500_a5em02_reset", "step": 6500, "train_loss": 1.6711993566786987e-07, "train_acc": 1.0, "val_loss": 3.8656671108583396e-07, "val_acc": 1.0, "param_norm": 25.695513513482688}
+{"run_id": "parent_002_seed22_s500_a5em02_reset", "step": 8500, "train_loss": 1.647063072596211e-07, "train_acc": 1.0, "val_loss": 3.8249001477197453e-07, "val_acc": 1.0, "param_norm": 25.6383282665803}
+{"run_id": "parent_002_seed22_s500_a5em02_reset", "step": 10500, "train_loss": 1.606047703717195e-07, "train_acc": 1.0, "val_loss": 3.7056656765344087e-07, "val_acc": 1.0, "param_norm": 25.552191443737126}
+{"run_id": "parent_002_seed22_s500_a5em02_reset", "step": 12500, "train_loss": 1.5677346709708218e-07, "train_acc": 1.0, "val_loss": 3.613323258377932e-07, "val_acc": 1.0, "param_norm": 25.44770682376822}
+{"run_id": "parent_002_seed22_s500_a5em02_reset", "step": 14500, "train_loss": 1.548261110428939e-07, "train_acc": 1.0, "val_loss": 3.604161520343041e-07, "val_acc": 1.0, "param_norm": 25.390045541845247}
+{"run_id": "parent_002_seed22_s500_a5em02_reset", "step": 16500, "train_loss": 1.3253500696919218e-07, "train_acc": 1.0, "val_loss": 1.9650421734240808e-07, "val_acc": 1.0, "param_norm": 24.175594822459427}
+{"run_id": "parent_002_seed22_s500_a5em02_reset", "step": 18500, "train_loss": 1.3018522793117882e-07, "train_acc": 1.0, "val_loss": 1.9216352598050435e-07, "val_acc": 1.0, "param_norm": 23.90388260776242}
+{"run_id": "parent_002_seed22_s500_a5em02_reset", "step": 20000, "train_loss": 1.294501856818897e-07, "train_acc": 1.0, "val_loss": 1.8942941437671834e-07, "val_acc": 1.0, "param_norm": 23.872650127602512}

@@ -1,0 +1,92 @@
+\begin{thebibliography}{12}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Achille et~al.(2019)Achille, Rovere, and Soatto]{achille2019critical}
+Alessandro Achille, Matteo Rovere, and Stefano Soatto.
+\newblock Critical learning periods in deep networks.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2019.
+
+\bibitem[Alt{\i}nta{\c{s}} et~al.(2025)Alt{\i}nta{\c{s}}, Kwok, Raffel, and
+  Rolnick]{altintas2025butterfly}
+G{\"u}l~Sena Alt{\i}nta{\c{s}}, Devin Kwok, Colin Raffel, and David Rolnick.
+\newblock The butterfly effect: Neural network training trajectories are highly
+  sensitive to initial conditions.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2025.
+
+\bibitem[Fort et~al.(2020)Fort, Dziugaite, Paul, Kharaghani, Roy, and
+  Ganguli]{fort2020deep}
+Stanislav Fort, Gintare~Karolina Dziugaite, Mansheej Paul, Sepideh Kharaghani,
+  Daniel~M. Roy, and Surya Ganguli.
+\newblock Deep learning versus kernel learning: an empirical study of loss
+  landscape geometry and the time evolution of the neural tangent kernel.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2020.
+
+\bibitem[Frankle et~al.(2020)Frankle, Dziugaite, Roy, and
+  Carbin]{frankle2020linear}
+Jonathan Frankle, Gintare~Karolina Dziugaite, Daniel~M. Roy, and Michael
+  Carbin.
+\newblock Linear mode connectivity and the lottery ticket hypothesis.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2020.
+
+\bibitem[Howe(2026)]{howe2026prior}
+Gunner~Levi Howe.
+\newblock What makes a representational prior work? feature families,
+  label-free invariances, and critical windows in grokking.
+\newblock \emph{arXiv preprint arXiv:2607.12735}, 2026.
+
+\bibitem[Khanh(2026)]{khanh2026chimera}
+Truong~Xuan Khanh.
+\newblock Cross-trajectory chimera interventions reveal dissociable roles of
+  weight magnitude and direction in grokking.
+\newblock \emph{arXiv preprint arXiv:2607.06628}, 2026.
+
+\bibitem[Krauss et~al.(2026)Krauss, Schilling, Maier, Kinfe, and
+  Metzner]{krauss2026traces}
+Patrick Krauss, Achim Schilling, Andreas Maier, Thomas Kinfe, and Claus
+  Metzner.
+\newblock Learning trajectories leave decodable traces in neural network weight
+  space and internal representations.
+\newblock \emph{arXiv preprint arXiv:2611.24782}, 2026.
+
+\bibitem[Liu et~al.(2026)Liu, Xie, Chen, and Han]{liu2026hidden}
+Bo~Liu, Yuan Xie, Junan Chen, and Fujun Han.
+\newblock Hidden sensitivity in {LLM} pre-training: A dynamic system view.
+\newblock \emph{arXiv preprint arXiv:2611.28830}, 2026.
+
+\bibitem[Moisescu-Pareja et~al.(2026)Moisescu-Pareja, McCracken, Wiltzer,
+  L{\'e}tourneau, Daniels, Precup, and Love]{moisescupareja2026geometry}
+Gabriela Moisescu-Pareja, Gavin McCracken, Harley Wiltzer, Vincent
+  L{\'e}tourneau, Colin Daniels, Doina Precup, and Jonathan Love.
+\newblock On the geometry and topology of representations: The manifolds of
+  modular addition.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2026.
+
+\bibitem[Nanda et~al.(2023)Nanda, Chan, Lieberum, Smith, and
+  Steinhardt]{nanda2023progress}
+Neel Nanda, Lawrence Chan, Tom Lieberum, Jess Smith, and Jacob Steinhardt.
+\newblock Progress measures for grokking via mechanistic interpretability.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2023.
+
+\bibitem[Sager et~al.(2026)Sager, Grewe, Aceituno, and
+  Stadelmann]{sager2026steered}
+Pascal Sager, Benjamin Grewe, Pau~Vilimelis Aceituno, and Thilo Stadelmann.
+\newblock Grokking can be steered: Selecting desirable solutions by choice of
+  learning rule.
+\newblock \emph{arXiv preprint arXiv:2611.19477}, 2026.
+
+\bibitem[Zhong et~al.(2023)Zhong, Liu, Tegmark, and Andreas]{zhong2023clock}
+Ziqian Zhong, Ziming Liu, Max Tegmark, and Jacob Andreas.
+\newblock The clock and the pizza: Two stories in mechanistic explanation of
+  neural networks.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2023.
+
+\end{thebibliography}

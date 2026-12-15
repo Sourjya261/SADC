@@ -1,0 +1,109 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{nanda2023progress,zhong2023clock}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Motivation.}{1}{section*.1}\protected@file@percent }
+\citation{zhong2023clock}
+\@writefile{toc}{\contentsline {paragraph}{Why modular addition.}{2}{section*.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Objective and research questions.}{2}{section*.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{The story in one figure.}{2}{section*.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Contributions.}{2}{section*.5}\protected@file@percent }
+\citation{nanda2023progress}
+\citation{zhong2023clock}
+\citation{moisescupareja2026geometry}
+\citation{sager2026steered}
+\citation{frankle2020linear}
+\citation{achille2019critical}
+\citation{fort2020deep}
+\citation{altintas2025butterfly}
+\citation{krauss2026traces}
+\citation{howe2026prior}
+\citation{khanh2026chimera}
+\citation{liu2026hidden}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces \textbf  {Same answers, different circuits: one example.} Parent seed313, forked at step 25. \textbf  {(A)} Embedding Fourier spectrum at the shared checkpoint; the highlighted frequencies are those that differ between the two outcomes. \textbf  {(B, C)} Power of four frequencies over the next 5,000 steps in the unperturbed control and in a branch with $\alpha =0.05$ weight noise, trained on identical batches. The grey band marks when validation accuracy reaches 100\%. The competition between frequencies 11 and 19 is resolved in opposite directions, and only after generalization. \textbf  {(D)} Accuracy drop on the full input grid when one frequency is projected out of the embedding. Each run depends on the frequency it kept.}}{3}{figure.1}\protected@file@percent }
+\newlabel{fig:hero}{{1}{3}{\textbf {Same answers, different circuits: one example.} Parent seed313, forked at step 25. \textbf {(A)} Embedding Fourier spectrum at the shared checkpoint; the highlighted frequencies are those that differ between the two outcomes. \textbf {(B, C)} Power of four frequencies over the next 5,000 steps in the unperturbed control and in a branch with $\alpha =0.05$ weight noise, trained on identical batches. The grey band marks when validation accuracy reaches 100\%. The competition between frequencies 11 and 19 is resolved in opposite directions, and only after generalization. \textbf {(D)} Accuracy drop on the full input grid when one frequency is projected out of the embedding. Each run depends on the frequency it kept}{figure.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work and Open Gaps}{3}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Fourier circuits in modular addition.}{3}{section*.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Trajectory stability and critical periods.}{3}{section*.7}\protected@file@percent }
+\citation{zhong2023clock}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces \textbf  {Controlled forking.} Both runs resume from the exact checkpoint state and, unless the intervention is batch order itself, see identical future batches. The only difference between them is the intervention applied at step $t$.}}{4}{figure.2}\protected@file@percent }
+\newlabel{fig:protocol}{{2}{4}{\textbf {Controlled forking.} Both runs resume from the exact checkpoint state and, unless the intervention is batch order itself, see identical future batches. The only difference between them is the intervention applied at step $t$}{figure.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Direction transfer and optimizer state.}{4}{section*.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Experimental Setup}{4}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Task, model, and training}{4}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Controlled forking}{4}{subsection.3.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces \textbf  {Experimental cohorts.} All weight perturbations are equal-per-tensor. Seeds of each cohort are disjoint.}}{5}{table.1}\protected@file@percent }
+\newlabel{tab:cohorts}{{1}{5}{\textbf {Experimental cohorts.} All weight perturbations are equal-per-tensor. Seeds of each cohort are disjoint}{table.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}What we measure}{5}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Results}{5}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}A narrow window in which the circuit can be redirected}{5}{subsection.4.1}\protected@file@percent }
+\newlabel{sec:window}{{4.1}{5}{A narrow window in which the circuit can be redirected}{subsection.4.1}{}}
+\@writefile{toc}{\contentsline {paragraph}{Predictions never change; circuits do.}{5}{section*.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Training amplifies the perturbation.}{5}{section*.10}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces \textbf  {The selection window and its causal verification ($p=59$, 40 parents).} \textbf  {(A)} Subspace distance between each branch and its control. Red points are jumps; they cluster at 0.25 (one frequency swapped) and become rare by step 100. \textbf  {(B)} Fraction of branches that jump at $K=2{,}000$ (blue, parent-bootstrap 95\% CI), and fraction that are still jumped after cleanup at $K=5{,}000$ (red). \textbf  {(C)} Each line is one distinct frequency swap. Removing the frequency only the branch uses breaks the branch (red) but not the control (blue), and vice versa.}}{6}{figure.3}\protected@file@percent }
+\newlabel{fig:window}{{3}{6}{\textbf {The selection window and its causal verification ($p=59$, 40 parents).} \textbf {(A)} Subspace distance between each branch and its control. Red points are jumps; they cluster at 0.25 (one frequency swapped) and become rare by step 100. \textbf {(B)} Fraction of branches that jump at $K=2{,}000$ (blue, parent-bootstrap 95\% CI), and fraction that are still jumped after cleanup at $K=5{,}000$ (red). \textbf {(C)} Each line is one distinct frequency swap. Removing the frequency only the branch uses breaks the branch (red) but not the control (blue), and vice versa}{figure.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces \textbf  {Early-window sweep} ($p=59$, $\alpha =0.05$, $K=2{,}000$, 80 branches per step). Every branch has $S_{\mathrm  {func}}= 1.0000$. Frequency flips are $J<1$; at $K=2{,}000$ some of these are transient (see text).}}{6}{table.2}\protected@file@percent }
+\newlabel{tab:scale40}{{2}{6}{\textbf {Early-window sweep} ($p=59$, $\alpha =0.05$, $K=2{,}000$, 80 branches per step). Every branch has $\Sfunc = 1.0000$. Frequency flips are $J<1$; at $K=2{,}000$ some of these are transient (see text)}{table.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Sensitivity belongs to the parent.}{6}{section*.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Most jumps survive cleanup.}{6}{section*.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{The swaps are causal.}{6}{section*.13}\protected@file@percent }
+\citation{zhong2023clock}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces \textbf  {Frequency competition.} \textbf  {(A)} Overlap between the strongest frequencies at each step and the parent's final key set (40 parents, $p=59$; 95\% bootstrap CI). The final circuit is over-represented already at initialization. \textbf  {(B)} Fork-point power rank of each frequency newly recruited by a switched branch. Most are runner-ups (shaded: top 8).}}{7}{figure.4}\protected@file@percent }
+\newlabel{fig:competition}{{4}{7}{\textbf {Frequency competition.} \textbf {(A)} Overlap between the strongest frequencies at each step and the parent's final key set (40 parents, $p=59$; 95\% bootstrap CI). The final circuit is over-represented already at initialization. \textbf {(B)} Fork-point power rank of each frequency newly recruited by a switched branch. Most are runner-ups (shaded: top 8)}{figure.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}The window reflects competition among early candidate frequencies}{7}{subsection.4.2}\protected@file@percent }
+\newlabel{sec:competition}{{4.2}{7}{The window reflects competition among early candidate frequencies}{subsection.4.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{The winners are favoured from initialization.}{7}{section*.14}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Perturbations promote runner-ups.}{7}{section*.15}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Which runs are redirectable, and how hard must they be pushed?}{7}{subsection.4.3}\protected@file@percent }
+\newlabel{sec:predict}{{4.3}{7}{Which runs are redirectable, and how hard must they be pushed?}{subsection.4.3}{}}
+\@writefile{toc}{\contentsline {paragraph}{Predicting sensitive parents.}{7}{section*.16}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces \textbf  {Predictability and amplitude.} \textbf  {(A)} Step-50 Fourier concentration against per-parent sensitivity (40 parents; red: mean $\texttt  {subspace\_dist}> 0.1$). The association is largely shared with learning speed (partial $\rho $ shown). \textbf  {(B)} Fraction of step-25 branches that jump, by amplitude ($K=5{,}000$; parent-bootstrap 95\% CIs). Parents selected for switching (red) overstate the rate relative to unselected parents (blue).}}{8}{figure.5}\protected@file@percent }
+\newlabel{fig:pred}{{5}{8}{\textbf {Predictability and amplitude.} \textbf {(A)} Step-50 Fourier concentration against per-parent sensitivity (40 parents; red: mean $\sd > 0.1$). The association is largely shared with learning speed (partial $\rho $ shown). \textbf {(B)} Fraction of step-25 branches that jump, by amplitude ($K=5{,}000$; parent-bootstrap 95\% CIs). Parents selected for switching (red) overstate the rate relative to unselected parents (blue)}{figure.5}{}}
+\@writefile{toc}{\contentsline {paragraph}{Perturbation amplitude.}{8}{section*.17}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Realistic noise: minibatch order and a second modulus}{8}{subsection.4.4}\protected@file@percent }
+\newlabel{sec:general}{{4.4}{8}{Realistic noise: minibatch order and a second modulus}{subsection.4.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces \textbf  {Generality.} \textbf  {(A)} Fraction of branches that jump, by fork step, in four settings (parent-bootstrap 95\% CIs). Weight-noise sensitivity closes over steps 25--100 at both moduli and under minibatch training. Reshuffling the future batch order, with no weight noise, redirects the circuit more often and for longer. \textbf  {(B)} Subspace distance of each reshuffled branch to its control (12 minibatch parents $\times $ 3 fork steps).}}{9}{figure.6}\protected@file@percent }
+\newlabel{fig:general}{{6}{9}{\textbf {Generality.} \textbf {(A)} Fraction of branches that jump, by fork step, in four settings (parent-bootstrap 95\% CIs). Weight-noise sensitivity closes over steps 25--100 at both moduli and under minibatch training. Reshuffling the future batch order, with no weight noise, redirects the circuit more often and for longer. \textbf {(B)} Subspace distance of each reshuffled branch to its control (12 minibatch parents $\times $ 3 fork steps)}{figure.6}{}}
+\@writefile{toc}{\contentsline {paragraph}{The window replicates under minibatch training.}{9}{section*.18}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Batch order alone selects the circuit.}{9}{section*.19}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{A second modulus.}{9}{section*.20}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Optimizer state carries circuit-relevant history}{9}{subsection.4.5}\protected@file@percent }
+\newlabel{sec:optimizer}{{4.5}{9}{Optimizer state carries circuit-relevant history}{subsection.4.5}{}}
+\@writefile{toc}{\contentsline {paragraph}{Factorial design.}{9}{section*.21}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces \textbf  {Matched optimizer-state controls} (5 parents, no weight noise, $K=5{,}000$). Bars show mean subspace distance to the control; dots show individual parents. Bracketed numbers give the first post-fork update size relative to a normal step. Transplanting another run's moments changes the circuit most despite a near-normal update.}}{10}{figure.7}\protected@file@percent }
+\newlabel{fig:optimizer}{{7}{10}{\textbf {Matched optimizer-state controls} (5 parents, no weight noise, $K=5{,}000$). Bars show mean subspace distance to the control; dots show individual parents. Bracketed numbers give the first post-fork update size relative to a normal step. Transplanting another run's moments changes the circuit most despite a near-normal update}{figure.7}{}}
+\@writefile{toc}{\contentsline {paragraph}{Matched controls: is it history or a large first step?}{10}{section*.22}\protected@file@percent }
+\citation{moisescupareja2026geometry}
+\citation{sager2026steered}
+\citation{khanh2026chimera}
+\citation{frankle2020linear}
+\citation{liu2026hidden}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces \textbf  {Matched optimizer-state controls} ($\alpha =0$, $N=5$ parents, $K=5{,}000$). First update is $\|\Delta \theta \|/\|\theta \|$ on the first post-fork step (control: 0.0018 at step 150, 0.0015 at step 500).}}{11}{table.3}\protected@file@percent }
+\newlabel{tab:adam_matched}{{3}{11}{\textbf {Matched optimizer-state controls} ($\alpha =0$, $N=5$ parents, $K=5{,}000$). First update is $\|\Delta \theta \|/\|\theta \|$ on the first post-fork step (control: 0.0018 at step 150, 0.0015 at step 500)}{table.3}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Discussion}{11}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{What we learned.}{11}{section*.23}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Relation to prior work.}{11}{section*.24}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Practical implications.}{11}{section*.25}\protected@file@percent }
+\bibstyle{plainnat}
+\bibdata{references}
+\bibcite{achille2019critical}{{1}{2019}{{Achille et~al.}}{{Achille, Rovere, and Soatto}}}
+\bibcite{altintas2025butterfly}{{2}{2025}{{Alt{\i }nta{\c {s}} et~al.}}{{Alt{\i }nta{\c {s}}, Kwok, Raffel, and Rolnick}}}
+\bibcite{fort2020deep}{{3}{2020}{{Fort et~al.}}{{Fort, Dziugaite, Paul, Kharaghani, Roy, and Ganguli}}}
+\bibcite{frankle2020linear}{{4}{2020}{{Frankle et~al.}}{{Frankle, Dziugaite, Roy, and Carbin}}}
+\bibcite{howe2026prior}{{5}{2026}{{Howe}}{{}}}
+\bibcite{khanh2026chimera}{{6}{2026}{{Khanh}}{{}}}
+\@writefile{toc}{\contentsline {paragraph}{Limitations.}{12}{section*.26}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Conclusion}{12}{section.6}\protected@file@percent }
+\bibcite{krauss2026traces}{{7}{2026}{{Krauss et~al.}}{{Krauss, Schilling, Maier, Kinfe, and Metzner}}}
+\bibcite{liu2026hidden}{{8}{2026}{{Liu et~al.}}{{Liu, Xie, Chen, and Han}}}
+\bibcite{moisescupareja2026geometry}{{9}{2026}{{Moisescu-Pareja et~al.}}{{Moisescu-Pareja, McCracken, Wiltzer, L{\'e}tourneau, Daniels, Precup, and Love}}}
+\bibcite{nanda2023progress}{{10}{2023}{{Nanda et~al.}}{{Nanda, Chan, Lieberum, Smith, and Steinhardt}}}
+\bibcite{sager2026steered}{{11}{2026}{{Sager et~al.}}{{Sager, Grewe, Aceituno, and Stadelmann}}}
+\bibcite{zhong2023clock}{{12}{2023}{{Zhong et~al.}}{{Zhong, Liu, Tegmark, and Andreas}}}
+\@writefile{toc}{\contentsline {section}{\numberline {A}Pilot Cohorts and Unperturbed Drift}{13}{appendix.A}\protected@file@percent }
+\newlabel{app:cohorts}{{A}{13}{Pilot Cohorts and Unperturbed Drift}{appendix.A}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces \textbf  {Unperturbed trajectories of 10 parents} (\texttt  {attn\_coeff=0.70}). Validation accuracy reaches 100\% by steps 400--500 (left), while gradient symmetricity (centre) and distance irrelevance (right) keep drifting past step 5,000.}}{14}{figure.8}\protected@file@percent }
+\newlabel{fig:app_parents}{{8}{14}{\textbf {Unperturbed trajectories of 10 parents} (\texttt {attn\_coeff=0.70}). Validation accuracy reaches 100\% by steps 400--500 (left), while gradient symmetricity (centre) and distance irrelevance (right) keep drifting past step 5,000}{figure.8}{}}
+\gdef \@abspage@last{14}

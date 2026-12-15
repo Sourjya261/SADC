@@ -1,0 +1,84 @@
+{
+  "branch_id": "parent_003_seed203_s5000_a1em01_d0",
+  "dataset_hash": "9f318238a1bcdb942eac9f1ec55981bd6265906e4f30fbb1ce3ba8ab6a36a5d3",
+  "end_step": 20000,
+  "final_checkpoint_path": "learned-algorithm-stability/outputs/ablations/attn075/forks/checkpoints/parent_003_seed203_s5000_a1em01_d0_final.pt",
+  "final_metrics": {
+    "param_norm": 24.101696759610068,
+    "step": 20000,
+    "train_acc": 1.0,
+    "train_loss": 1.3502678086751985e-07,
+    "val_acc": 1.0,
+    "val_loss": 1.858997507042659e-07
+  },
+  "final_model_hash": "953bbcae0491f584bae4b03a688adb04bcb5c3a7f4de9c2b345ef7117b507a94",
+  "optimizer_state_hash": "1349a3df2eb745f5ded28fdfdea50c381029762d021d81c64ecd29db2c28ba6d",
+  "parent_checkpoint_path": "learned-algorithm-stability/outputs/ablations/attn075/checkpoints/parent_003_seed203/step_005000.pt",
+  "parent_id": "parent_003_seed203",
+  "parent_model_hash": "0964733c9915e1a0fc8acd9431c981f300b75166fe9ff319338571b6162af142",
+  "perturbation": {
+    "actual_relative_norm": 0.09999999877137229,
+    "alpha": 0.1,
+    "delta_norm": 2.467176313628228,
+    "per_param": {
+      "blocks.0.attn.W_K": {
+        "delta_norm": 0.6845922470092773,
+        "param_norm": 2.979015827178955,
+        "relative_change": 0.22980483714232802
+      },
+      "blocks.0.attn.W_O": {
+        "delta_norm": 0.6873309016227722,
+        "param_norm": 9.70684814453125,
+        "relative_change": 0.07080886518349504
+      },
+      "blocks.0.attn.W_Q": {
+        "delta_norm": 0.6830578446388245,
+        "param_norm": 3.0029807090759277,
+        "relative_change": 0.2274599508995893
+      },
+      "blocks.0.attn.W_V": {
+        "delta_norm": 0.685989499092102,
+        "param_norm": 9.691872596740723,
+        "relative_change": 0.07077987171671997
+      },
+      "blocks.0.mlp.W_in": {
+        "delta_norm": 1.3698495626449585,
+        "param_norm": 10.367071151733398,
+        "relative_change": 0.1321346735828968
+      },
+      "blocks.0.mlp.W_out": {
+        "delta_norm": 1.3691216707229614,
+        "param_norm": 10.384276390075684,
+        "relative_change": 0.1318456500282908
+      },
+      "blocks.0.mlp.b_in": {
+        "delta_norm": 0.1240818127989769,
+        "param_norm": 0.28363731503486633,
+        "relative_change": 0.4374664623507808
+      },
+      "blocks.0.mlp.b_out": {
+        "delta_norm": 0.0659053698182106,
+        "param_norm": 0.06127665191888809,
+        "relative_change": 1.0755380353588762
+      },
+      "embed.W_E": {
+        "delta_norm": 0.46405065059661865,
+        "param_norm": 9.598775863647461,
+        "relative_change": 0.04834477408250295
+      },
+      "pos_embed.W_pos": {
+        "delta_norm": 0.08952151238918304,
+        "param_norm": 2.6449005603790283,
+        "relative_change": 0.03384683482253644
+      },
+      "unembed.W_U": {
+        "delta_norm": 0.4632927179336548,
+        "param_norm": 9.387365341186523,
+        "relative_change": 0.049352795070304205
+      }
+    },
+    "perturbation_seed": 1000,
+    "theta_norm": 24.6717634394064
+  },
+  "start_step": 5000
+}

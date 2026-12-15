@@ -1,0 +1,10 @@
+{"run_id": "parent_002_seed22_s50_a1em02_reset", "step": 2050, "train_loss": 1.6486795573200652e-07, "train_acc": 1.0, "val_loss": 4.1157954910886474e-07, "val_acc": 1.0, "param_norm": 26.041850647928104}
+{"run_id": "parent_002_seed22_s50_a1em02_reset", "step": 4050, "train_loss": 1.6093898125291162e-07, "train_acc": 1.0, "val_loss": 3.769263230424258e-07, "val_acc": 1.0, "param_norm": 25.673515787082486}
+{"run_id": "parent_002_seed22_s50_a1em02_reset", "step": 6050, "train_loss": 1.5703369626862695e-07, "train_acc": 1.0, "val_loss": 3.4563640838314313e-07, "val_acc": 1.0, "param_norm": 25.531692399181242}
+{"run_id": "parent_002_seed22_s50_a1em02_reset", "step": 8050, "train_loss": 1.5425848687300459e-07, "train_acc": 1.0, "val_loss": 3.445990159889334e-07, "val_acc": 1.0, "param_norm": 25.425763674691268}
+{"run_id": "parent_002_seed22_s50_a1em02_reset", "step": 10050, "train_loss": 1.5239109529829875e-07, "train_acc": 1.0, "val_loss": 3.551257350409287e-07, "val_acc": 1.0, "param_norm": 25.351373782855145}
+{"run_id": "parent_002_seed22_s50_a1em02_reset", "step": 12050, "train_loss": 1.3022165035181388e-07, "train_acc": 1.0, "val_loss": 1.8983587324328255e-07, "val_acc": 1.0, "param_norm": 23.922854806031893}
+{"run_id": "parent_002_seed22_s50_a1em02_reset", "step": 14050, "train_loss": 1.2946827609994216e-07, "train_acc": 1.0, "val_loss": 1.8849758021133312e-07, "val_acc": 1.0, "param_norm": 23.872348046730487}
+{"run_id": "parent_002_seed22_s50_a1em02_reset", "step": 16050, "train_loss": 1.291214033471988e-07, "train_acc": 1.0, "val_loss": 1.8799730128193914e-07, "val_acc": 1.0, "param_norm": 23.861374544195478}
+{"run_id": "parent_002_seed22_s50_a1em02_reset", "step": 18050, "train_loss": 1.2884774491794815e-07, "train_acc": 1.0, "val_loss": 1.875511799198648e-07, "val_acc": 1.0, "param_norm": 23.85605972155191}
+{"run_id": "parent_002_seed22_s50_a1em02_reset", "step": 20000, "train_loss": 1.285752944113483e-07, "train_acc": 1.0, "val_loss": 1.8658722922282323e-07, "val_acc": 1.0, "param_norm": 23.852908986345703}

@@ -1,0 +1,10 @@
+{"run_id": "parent_003_seed33_s50_ctrl_reset", "step": 2050, "train_loss": 1.893317715939702e-07, "train_acc": 1.0, "val_loss": 5.256501367512101e-07, "val_acc": 1.0, "param_norm": 27.487389273660224}
+{"run_id": "parent_003_seed33_s50_ctrl_reset", "step": 4050, "train_loss": 1.8434225523833447e-07, "train_acc": 1.0, "val_loss": 3.6799079339289165e-07, "val_acc": 1.0, "param_norm": 26.96079551460904}
+{"run_id": "parent_003_seed33_s50_ctrl_reset", "step": 6050, "train_loss": 1.6388662515964825e-07, "train_acc": 1.0, "val_loss": 2.3506471791279182e-07, "val_acc": 1.0, "param_norm": 25.660692168628845}
+{"run_id": "parent_003_seed33_s50_ctrl_reset", "step": 8050, "train_loss": 1.6054057994097093e-07, "train_acc": 1.0, "val_loss": 2.2641449959337479e-07, "val_acc": 1.0, "param_norm": 25.318049198639574}
+{"run_id": "parent_003_seed33_s50_ctrl_reset", "step": 10050, "train_loss": 1.582304776093224e-07, "train_acc": 1.0, "val_loss": 2.218416597088435e-07, "val_acc": 1.0, "param_norm": 25.283576578378366}
+{"run_id": "parent_003_seed33_s50_ctrl_reset", "step": 12050, "train_loss": 1.5643212236682302e-07, "train_acc": 1.0, "val_loss": 2.2034340929621976e-07, "val_acc": 1.0, "param_norm": 25.258058804033208}
+{"run_id": "parent_003_seed33_s50_ctrl_reset", "step": 14050, "train_loss": 1.549700812120136e-07, "train_acc": 1.0, "val_loss": 2.2035627011973702e-07, "val_acc": 1.0, "param_norm": 25.235856215101506}
+{"run_id": "parent_003_seed33_s50_ctrl_reset", "step": 16050, "train_loss": 1.5367503181096254e-07, "train_acc": 1.0, "val_loss": 2.1922596715739928e-07, "val_acc": 1.0, "param_norm": 25.215035188385514}
+{"run_id": "parent_003_seed33_s50_ctrl_reset", "step": 18050, "train_loss": 1.5270208564288623e-07, "train_acc": 1.0, "val_loss": 2.1821915652253665e-07, "val_acc": 1.0, "param_norm": 25.198291046823467}
+{"run_id": "parent_003_seed33_s50_ctrl_reset", "step": 20000, "train_loss": 1.5206462933292642e-07, "train_acc": 1.0, "val_loss": 2.1700353158848884e-07, "val_acc": 1.0, "param_norm": 25.187288601848376}

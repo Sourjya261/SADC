@@ -1,0 +1,19 @@
+experiment: scale_parents
+modulus: 59
+diff_vocab: false
+eqn_sign: false
+train_fraction: 0.8
+split_seed: 0
+n_layers: 1
+n_heads: 4
+d_model: 128
+act_fn: ReLU
+attn_coeff: 0.70
+lr: 0.001
+weight_decay: 2.0
+epoch: 20000
+parent_seeds: [301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,339,340]
+checkpoint_steps: [0, 25, 50, 75, 100, 150, 500, 5000, 20000]
+checkpoint_interval: 20000
+eval_interval: 100
+accelerator: auto

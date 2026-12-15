@@ -1,0 +1,2571 @@
+Hidden Sensitivity in LLM Pre-training: A Dynamic System View
+Bo Liu 1 Yuan Xie 1 Junan Chen 1 Fujun Han 1
+Abstract
+In large language model (LLM) pre-training, the
+loss curve can conceal substantial instability:
+even small perturbations can produce dramati-
+cally different predictions while leaving the loss
+nearly unchanged. To study this phenomenon
+and its underlying mechanisms, we formulate
+LLM pre-training as a non-autonomous dynam-
+ical system that jointly evolves model weights
+and Adam optimizer states, and use this formu-
+lation to define a normalized sensitivity score
+in optimizer-relative coordinates that identifies
+sensitive training checkpoints. At one such
+checkpoint, a weight perturbation of only 10−5
+changes 35.7% of top-1 predictions and 16.2% of
+benchmark answers after 200 training steps, and
+only 0.8% of greedy generations remain iden-
+tical, although validation loss stays nearly un-
+changed. Perturbations to Adam’s first and sec-
+ond moments have comparably large effects, and
+the same pattern appears in OLMo-1B. Stabiliza-
+tion timed by this diagnostic reduces top-1 dis-
+agreement to 0.83% and raises generation exact
+match to 88.3%, at the cost of a 0.11-nat in-
+crease in validation loss. These results expose an
+optimizer-state-dependent sensitivity that loss-
+based evaluation overlooks, and show that it can
+be diagnosed and mitigated.
+1. Introduction
+Small perturbations are everywhere: batch order, dropout
+masks, numerical kernels, and optimizer state introduce
+differences that cannot be eliminated. The Butterfly Effect
+for pre-training is when such a difference is amplified into
+a different model. Loss and benchmark accuracy can look
+stable while two runs answer different questions correctly
+(Summers & Dinneen, 2021; D’Amour et al., 2022). Ag-
+gregate metrics compare average performance, not whether
+1The Chinese University of Hong Kong, Shenzhen, China.
+Correspondence to: Fujun Han <hanfujun@cuhk.edu.cn>.
+Preprint. November 24, 2026.
+Figure 1. Loss is smooth while sensitivity varies sevenfold: a
+10−5 perturbation changes 28 of 200 PIQA answers at unchanged
+56.0% accuracy from step 2000, but none from step 4000.
+training preserves the state from which models emerge. We
+locate the training windows where a small state difference
+is amplified and follow it from optimizer state to updates,
+parameters, logits, and individual predictions.
+Studies of Transformer instability examine loss divergence,
+gradient scale, and adaptive updates (Molybog et al., 2023;
+Wortsman et al., 2024; Huang et al., 2025). Floating-point
+computations can introduce discrepancies even when the
+intended training procedure is unchanged (Shanmugavelu
+et al., 2024). Sensitivity asks what happens if the check-
+point is slightly changed and training continues: an update
+can be small in the original run yet change substantially
+under that perturbation.
+We study this response in AdamW language-model train-
+ing (Kingma & Ba, 2015; Loshchilov & Hutter, 2019). Be-
+cause AdamW carries gradient history in its first and sec-
+ond moments, weights alone do not determine the next iter-
+ate; we include this memory in the state (θ, m, v) and dif-
+ferentiate the full update. Dynamical analyses of learning
+motivate measuring trajectory separation (Li et al., 2017;
+Herrmann et al., 2022), and finite-time Lyapunov expo-
+1
+arXiv:2611.28830v1  [cs.LG]  21 Nov 2026
+Hidden Sensitivity in LLM Pre-training
+nents measure displacement growth over a window, de-
+pending on that window, the metric, and the initial direc-
+tion (Sharafi et al., 2025). We build a related finite-window
+score in relative coordinates tied to weights, preconditioned
+updates, and adaptive scaling. A raw Euclidean norm
+mixes parameters, gradients, and squared gradients in in-
+compatible units; our relative coordinates keep them on
+a common scale, so moment differences enter alongside
+weight differences.
+Our central test perturbs one checkpoint component and
+continues both branches on the same future batches, isolat-
+ing state amplification and connecting the local diagnostic
+to later predictions. Sensitivity varies during smooth opti-
+mization, moment perturbations affect updates as strongly
+as weight perturbations, and after 1000 steps top-1 dis-
+agreement reaches 27% from the sensitive checkpoint ver-
+sus 1–1.5% from an insensitive one. Independent seeds and
+an OLMo-1B continuation reproduce the pattern.
+Stabilization must balance trajectory agreement against
+progress: stronger damping lowers separation to about 0.14
+but raises validation loss to 4.143. At matched strength
+and activation, gradient-norm, update-norm, and sensitiv-
+ity schedules differ only in placement, and the sensitivity
+timing cuts separation a further 7% at comparable loss.
+Our contributions are:
+1. A striking phenomenon. We find that a tiny perturba-
+tion to one checkpoint changes a large share of top-1
+predictions after a short continuation, while validation
+loss and aggregate accuracy stay close. The amplifica-
+tion concentrates in short training windows and recurs
+across seeds and model size.
+2. A diagnostic metric. We formulate LLM pre-training
+as a dynamical system and define a sensitivity score
+that measures displacement in weights, update direc-
+tions, and preconditioner state on a common scale.
+High-scoring checkpoints produce far more top-1 dis-
+agreement over the long term than low-scoring ones.
+3. An effective control. We schedule AdamW stabiliza-
+tion where the offline sensitivity scores are highest.
+With the same damping budget, this timing sharply
+reduces top-1 disagreement and recovers almost all
+greedy generations at a small validation-loss cost.
+2. Related Work
+Sensitivity of optimization. Algorithmic stability stud-
+ies how training-data changes affect the learned predictor
+(Hardt et al., 2016). For a fixed objective, edge-of-stability
+analysis relates gradient descent to loss curvature (Cohen
+et al., 2021); dynamical stability constrains the minima
+selected by SGD (Wu & Su, 2023; Chemnitz & Engel,
+2025). Adaptive optimizers add memory-dependent ef-
+fects: Adam’s preconditioner can trigger loss spikes (Bai
+et al., 2025), while cautious optimizers modify updates ac-
+cording to momentum–gradient agreement (Liang et al.,
+2026). Open checkpoints support analysis across train-
+ing stages (Biderman et al., 2023). We perturb check-
+point weights or moments while replaying identical future
+batches, then measure trajectory separation and prediction
+disagreement during otherwise smooth optimization.
+Dynamical systems in deep learning. Weinan E pro-
+posed representing high-dimensional functions through
+continuous dynamical systems (E, 2017). Subsequent work
+derives training algorithms from Pontryagin’s maximum
+principle (Li et al., 2018), designs stable architectures
+through differential-equation analysis (Haber & Ruthotto,
+2017), and learns continuous hidden-state dynamics with
+neural ODEs (Chen et al., 2018). Here network depth
+acts as evolution time. A complementary approach treats
+optimization steps as time: stochastic gradient algorithms
+are approximated by stochastic differential equations (Li
+et al., 2019), and transient-chaos analysis examines learn-
+ing at large learning rates (Jim´enez-Gonz´alez et al., 2026).
+FTLE also measures input sensitivity across network depth
+(Storm et al., 2024). Our analysis follows perturbations
+across training steps, with weights and Adam memory
+forming the evolving state; paired continuations connect
+local sensitivity to later behavior.
+3. Method
+3.1. Training Dynamics
+Let Bt be the batch at step t and gt = ∇θℓ(θt; Bt).
+AdamW remembers past gradients in two moving averages:
+mt tracks their direction, while vt tracks their squared mag-
+nitude and sets a separate scale for each coordinate. With
+learning rate ηt and weight decay λw, its updates are
+mt+1 = β1mt + (1 − β1)gt, (1)
+vt+1 = β2vt + (1 − β2)g2 t , (2)
+ut+1 = ˆmt+1√ ˆvt+1 + ϵ , (3)
+θt+1 = (1 − ηtλw)θt − ηtut+1. (4)
+Products, squares, and divisions of vectors are element-
+wise; hats denote bias correction. In particular, ut+1 is the
+Adam direction before multiplying by the learning rate and
+excludes decoupled weight decay.
+Two checkpoints with identical weights can take different
+next steps if their moment memories differ. We therefore
+define the training state as xt = (θt, mt, vt). Given the
+batch and optimizer settings, this state determines xt+1 =
+2
+Hidden Sensitivity in LLM Pre-training
+Tt(xt). The map changes with the batch and learning-rate
+schedule. Replaying the same batches and schedule in both
+branches isolates the amplification of their initial state dif-
+ference; changing batch order changes the map itself.
+To follow a very small difference between states, write its
+first-order approximation as qt = (qθ,t, qm,t, qv,t). The
+corresponding gradient change is ht = Htqθ,t, where Ht is
+the batch-loss Hessian. Differentiating the update gives
+qm,t+1 = β1qm,t + (1 − β1)ht, (5)
+qv,t+1 = β2qv,t + 2(1 − β2)gt ⊙ ht, (6)
+qu,t+1 = q ˆm,t+1 dt − ˆmt+1 ⊙ qˆv,t+1 2 √ ˆvt+1 ⊙ d2 t , (7)
+qθ,t+1 = (1 − ηtλw)qθ,t − ηtqu,t+1, (8)
+where dt =
+√
+ˆvt+1 + ϵ. A weight difference first changes
+the gradient through ht. That gradient difference enters
+both moment memories, changes the update direction, and
+produces the next weight difference. The recurrence ex-
+plains why a perturbation to optimizer memory can influ-
+ence the model even when its initial weights are unchanged.
+Hessian–vector products evaluate this interaction without
+materializing the Hessian. Appendix A describes how the
+differentiable AdamW map relates to clipping, rounding,
+and quantized state.
+3.2. Finite-Time Sensitivity
+For Jt = DTt(xt), a conventional directional finite-time
+exponent is
+λt,K(q) = 1 K log ∥Jt+K−1 ··· Jtq∥t+K ∥q∥t . (9)
+The numerator measures how large the initial displacement
+becomes after the window, and the logarithm gives its aver-
+age multiplicative growth per step: positive values indicate
+amplification and negative values contraction in the chosen
+distance. The exponent depends on window, metric, and
+direction. Maximizing over directions gives the maximal
+FTLE. Our probe instead follows a Gaussian parameter-
+block direction through the full state and reports a renor-
+malized finite-window score (Appendix A).
+3.3. Relative State Geometry
+The tangent recurrence identifies what propagates, but
+comparing its components requires a choice of distance. A
+raw Euclidean norm adds perturbations to weights, gradi-
+ents, and squared gradients, so its value depends on their
+units: rescaling the loss by c rescales m by c and v by c2
+while leaving the Adam direction unchanged away from the
+numerical floor.
+We measure relative weight displacement, relative update
+displacement, and multiplicative change to the precondi-
+tioner. The dynamical state remains (θ, m, v): the update
+direction u and log-preconditioner ρ are functions of the
+moments. They provide coordinates for measuring a state
+displacement. For tensors indexed by ℓ = 1, . . . , L, define
+R(a; b)2 = 1 L ∑ ℓ RMS(aℓ)2 RMS(bℓ)2 + f 2 . (10)
+Here RMS is the square root of the mean squared entries of
+a tensor. Each ratio compares a displacement with the typ-
+ical size of its corresponding tensor, rather than dividing
+by individual entries that may be close to zero. The floor
+is f = 10−12. Equal tensor averaging prevents a large
+embedding tensor from dominating by size alone. The de-
+nominator of the Adam update controls how strongly each
+gradient coordinate affects the weights. We use its loga-
+rithm, ρ = log(
+√
+ˆv + ϵ), so that a change measures the
+fractional change in this scaling. Its tangent is
+qρ = qˆv
+2
+√
+ˆv ⊙ (
+√
+ˆv + ϵ)
+. (11)
+The norm used to evaluate each local tangent is
+N(q)2 = R(qθ; θ)2 + R(qu; u)2 + 1 L ∑ ℓ RMS(qρ,ℓ)2.
+(12)
+The first term measures how far the weights move relative
+to their own size. The second measures how much the di-
+rection of the next update changes, and the third measures
+how much its adaptive scaling changes. We give these three
+contributions equal weight. Finite-time growth depends on
+the metric; fixing it gives a common basis for checkpoint
+comparison. Appendices G and F give the metric transfor-
+mation and full Jacobian.
+3.4. Checkpoint Estimation
+The probe starts from (qθ, 0, 0), propagates this direction
+through the Adam tangent recurrence, and evaluates Equa-
+tion 12. It uses three local iterations on a fixed checkpoint
+batch for the small model and one for OLMo, leaving the
+checkpoint unchanged. Algorithm 1 in Appendix A spec-
+ifies the normalization and the reported score. We test the
+checkpoint ranking with separate paired continuations on
+subsequent shared batches.
+For a twice-differentiable realized K-step map F ,
+F (x + δ) − F (x) = DF (x)δ + O(∥δ∥2). (13)
+The linear term describes the response while the displace-
+ment is small; as the branches separate, nonlinear effects
+change it, so we use actual paired continuations to measure
+later separation and output differences rather than extrapo-
+lating the local tangent through training.
+3
+Hidden Sensitivity in LLM Pre-training
+4. Experiments
+4.1. Experimental Setup
+We use a LLaMA-style model with 76.8M implemented
+parameters, previously labeled “60M” in run names,
+trained on C4 (Raffel et al., 2020) for 5000 steps, and con-
+tinue OLMo-2-0425-1B (1.485B parameters) (Groeneveld
+et al., 2024) on Dolma (Soldaini et al., 2024) for 2000 steps.
+The evidence comprises 364 paired trajectories, summa-
+rized in Table 9; Appendix I lists settings and grouping.
+At each checkpoint, one branch is unchanged and another
+receives a perturbation to exactly one of θ, m, or v; both
+then replay the same batches. Nominal magnitudes are
+10−6, 10−5, and 10−4 for the small model, with the largest
+omitted for OLMo, and second moments are clamped to re-
+main nonnegative. Separate conditions change batch order.
+Short continuations last 200 steps; selected checkpoints are
+followed for 1000 or 2000 steps. Repeated amplitudes and
+channels at one checkpoint are dependent conditions, so we
+report checkpoint-level results.
+We measure relative separation ∥zpert − zref∥2/(∥zref∥2 +
+10−12) in updates, parameters, and gradients, and use
+symmetric logits KL, top-1 disagreement, and greedy-
+generation exact match for outputs. Multiple-choice dis-
+agreement measures changed answers separately from net
+accuracy on PIQA, HellaSwag, and ARC-Easy (Bisk et al.,
+2020; Zellers et al., 2019; Clark et al., 2018), which test
+physical commonsense, continuation selection, and ele-
+mentary science. These readouts show whether comparable
+aggregate performance also means comparable predictions
+on individual inputs.
+4.2. Checkpoint Sensitivity
+Checkpoint variation. Validation loss decreases from
+5.48 to 3.92 on the dense small-model trajectory, while the
+normalized diagnostic spans 0.163 at step 4000 to 1.116
+at step 2000 (Figure 2A). Figure 3A tests the response at
+all ten sampled checkpoints. Each checkpoint receives the
+same channel and amplitude conditions, followed by the
+same continuation horizon; separation changes across the
+matrix for both updates and parameters, so the response
+depends on where the perturbation enters training.
+At nominal magnitude 10−5, weight perturbations produce
+200-step relative update distances of 0.960 at step 2000 and
+0.039 at step 4000. At the sensitive checkpoint the per-
+turbed update differs from the reference by almost its full
+norm, so the branches take nearly independent steps from
+an imperceptible initial difference; at the stable checkpoint
+the updates agree to within four percent of their norm, so
+they continue along nearly the same trajectory. Both values
+lie on opposite sides of the 90-condition mean of 0.505, a
+change in regime rather than a small modulation around a
+common level. Because the two branches replay the same
+batches, the disparity can only come from how the state
+amplifies the initial difference.
+Perturbation response. The same pattern appears when
+the perturbation enters through Adam memory: across 90
+state-perturbation conditions, both moment channels fol-
+low the checkpoint pattern of weight perturbations (Fig-
+ure 3A). Appendix Figure 10 gives the full batch-order and
+loss comparisons. At 10−5, mean 200-step update dis-
+tances are 0.505 for weights, 0.507 for first moments, and
+0.529 for second moments. Comparable responses across
+all three channels mean that a checkpoint’s sensitivity can-
+not be read from its weights alone.
+The channels differ in how their response depends on am-
+plitude: second-moment mean parameter separation rises
+from 0.113 at 10−6 to 0.171 at 10−5 and 0.818 at 10−4,
+while weight and first-moment separation changes little,
+and even second-moment 200-step update separation stays
+nearly flat (Figure 3B). This flattening marks saturation, so
+we measure growth during the continuation as well as sep-
+aration at its endpoint.
+Batch-order changes give a different comparison. Their
+mean update distance is near 1.43, consistent with the con-
+tinuing effect of different input streams, and held-out loss
+differences stay below 0.06 nats for state perturbations and
+near 0.5 nats for batch-order changes. Unlike an initial state
+perturbation, this condition repeatedly injects differences
+into the branches, so we analyze it separately.
+4.3. Behavioral Effects
+Long-term effects. We follow the selected high- and
+low-sensitivity checkpoints for longer and evaluate their
+outputs on shared inputs; Figure 2 shows the response.
+At 1000 continuation steps, perturbations from the high-
+sensitivity checkpoint reach relative parameter distances of
+0.39–0.40 and gradient distances near 0.85. From the low-
+sensitivity checkpoint, the corresponding distances remain
+below 0.015 and near 0.03. This contrast persists to 2000
+steps across weights and both moment channels; Appendix
+Figure 9 gives the full trajectories.
+Output differences follow the same ordering. High-
+checkpoint continuations have logits KL near 0.20 and
+about 27% top-1 disagreement; low-checkpoint continu-
+ations have KL near 4–6 × 10−4 and 1–1.5% disagree-
+ment. Average held-out loss differs by at most 0.06 nats,
+even as the branches disagree on which token to choose.
+At 1000 steps, 75% of greedy generations from the low-
+sensitivity checkpoint remain exact versus 0% from the
+high-sensitivity one, and 99% versus 87% of benchmark
+answers are unchanged.
+4
+Hidden Sensitivity in LLM Pre-training
+1000 2000 3000 4000 5000
+training step
+4.0
+4.5
+5.0
+5.5
+validation loss
+A
+loss
+score
+0 250 500 750 1000
+steps after perturbation
+10−2
+10−1
+100
+relative distance
+B
+update
+parameter
+gradient
+200 400 600 800 1000
+steps after perturbation
+0.00
+0.01
+0.02
+0.03
+0.04
+0.05
+0.06
+0.07
+held-out loss difference (nats)
+at most 0.06 nats
+C
+200 400 600 800 1000
+steps after perturbation
+10−3
+10−2
+10−1
+symmetric logits KL
+0.20
+4 × 10−4
+D
+200 400 600 800 1000
+steps after perturbation
+0
+10
+20
+30
+40
+top-1 disagreement (%)
+27%
+1.2%
+E
+greedy
+generations
+benchmark
+answers
+0
+20
+40
+60
+80
+100
+unchanged outputs (%)
+0%
+87%
+75%
+99%
+F
+0.2
+0.4
+0.6
+0.8
+1.0
+sensitivity score
+Figure 2. One perturbation, two checkpoints. Red: sensitive checkpoint (step 2000); blue: stable checkpoint (step 4000). A: validation
+loss and sensitivity score. B–F: update, parameter, and gradient separation; held-out loss; logits KL; top-1 disagreement; unchanged
+outputs after a 10−5 weight perturbation.
+Low-margin predictions explain how this happens. Aver-
+age cross-entropy weights all positions equally, so chang-
+ing the leading token where the model is nearly unde-
+cided moves the mean loss only slightly, just as individ-
+ually flipped benchmark answers can cancel when gains on
+some examples offset losses on others. Net loss and accu-
+racy therefore stay near their reference values even when
+a sizeable share of predictions differs. Greedy generation
+compounds the effect instead of averaging it: one early flip
+changes the prefix, and every later token is conditioned on
+that prefix, so exact match can fall from most generations
+to none while the per-position distribution changes far less.
+The three readouts measure different objects, mean con-
+tinuous fit, per-decision agreement, and whole-sequence
+agreement, so a run judged by loss and aggregate accuracy
+alone can look like a valid continuation after its predictions
+and generations have mostly changed.
+Seed replication. The high/low response contrast recurs
+across three independent small-model seeds, with different
+timing and magnitude, as Table 1 and Figure 4A summa-
+rize. High-to-low response ratios range from 5× to 46×,
+as Figure 4B shows. Table 1 lists the checkpoint pair be-
+hind each row: the high checkpoint falls between steps
+1500 and 3500 and the low one between 4000 and 5000,
+so the contrast does not follow a fixed schedule. A 0.8×-
+learning-rate AdamW run retains a 0.783/0.160 high/low
+update-distance contrast, so the effect does not depend on
+optimization speed. Repeated tangent seeds give similar
+diagnostic values conditional on a batch, while changing
+the diagnostic batch produces greater variation. Appendix
+Figure 13 reports these controls and the independent runs.
+OLMo-1B results. OLMo provides one continuation tra-
+jectory with eight diagnostic checkpoints and 28 perturba-
+tion conditions evaluated at both 200 and 1000 steps. It
+differs in corpus, tokenizer, and recipe, so a shared re-
+sponse does not depend on one pipeline. Table 2 reports
+loss, logits KL, top-1, generation, and benchmark read-
+outs. The loss difference shrinks by half between 200 and
+1000 steps while top-1 disagreement and generation match
+barely move, so the horizon changes the continuous dis-
+tance more than the discrete decisions. Mean absolute ac-
+curacy changes remain below 0.75 percentage points. The
+OLMo scores select steps 750 and 1250, as Figure 4C
+shows; continuations from these checkpoints reproduce the
+small-model pattern at 1.485B parameters (Figure 4D), and
+Table 2 shows the same split across channels. Appendix
+Figures 11 and 12 give channel and horizon breakdowns.
+Muon/AdamW hybrid. The 1.485B model also runs
+under a Muon/AdamW hybrid, with Muon on the two-
+5
+Hidden Sensitivity in LLM Pre-training
+θ Adam-m Adam-v
+perturbation channel
+500
+1000
+1500
+2000
+2500
+3000
+3500
+4000
+4500
+5000
+launch checkpoint
+0.49 0.50 0.71
+0.98 0.98 1.01
+1.00 1.00 1.00
+0.96 0.95 0.97
+0.84 0.84 0.84
+0.53 0.52 0.52
+0.16 0.19 0.16
+0.04 0.04 0.04
+0.02 0.02 0.03
+0.02 0.02 0.02
+A
+10−6 10−5 10−4
+perturbation amplitude
+0.0
+0.2
+0.4
+0.6
+0.8
+1.0
+update distance after 200 steps
+B
+solid: sensitive, dashed: stable
+θ Adam-m Adam-v
+1000 2000 3000 4000 5000
+launch checkpoint
+0.00
+0.25
+0.50
+0.75
+1.00
+1.25
+1.50
+update distance after 200 steps
+new batches each step
+same batches
+C
+1000 2000 3000 4000 5000
+launch checkpoint
+10−3
+10−2
+10−1
+100
+max held-out loss difference
+D
+state perturbation
+batch order
+0.0
+0.2
+0.4
+0.6
+0.8
+1.0
+update distance
+Figure 3. Checkpoint and channel landscape. A: 200-step update separation at 10−5 across ten checkpoints and three state channels. B:
+separation versus amplitude; solid/dashed: sensitive/stable checkpoint. C–D: batch-order versus state perturbations for update separation
+and held-out loss (log scale).
+Table 1. Seed replication. Response is median update separation
+across perturbation channels at each run’s high- and low-score
+checkpoint.
+Seed High step Low step High response Low response
+1 2000 4000 0.960 0.039
+2 1500 5000 0.957 0.021
+3 3500 5000 0.236 0.022
+Table 2. OLMo-1B output comparison at 200 and 1000 continua-
+tion steps.
+Observable 200 steps 1000 steps
+Absolute loss difference 5.61×10−4 2.30×10−4
+Symmetric logits KL 8.75×10−4 8.32×10−4
+Top-1 disagreement 2.27% 2.30%
+Generation exact match 65.7% 63.6%
+PIQA disagreement 0.23% 0.45%
+HellaSwag disagreement 1.48% 1.25%
+ARC-Easy disagreement 0.91% 1.02%
+dimensional hidden matrices and AdamW on the embed-
+dings, head, and vectors, and it shows the same order-
+ing. Muon orthogonalizes the momentum update instead
+of preconditioning it with a second moment, so its state
+carries sensitivity differently from AdamW. Averaged over
+six conditions per checkpoint, relative parameter separation
+contracts from 2.24× 10−4 to 3.60× 10−5, while symmet-
+ric logits KL grows from 6.5 × 10−4 to 1.0 × 10−3 and
+generation agreement falls from 59.4% to 39.6%. Answer
+flips summed over the six conditions rise from 2 to 14 (192
+questions each), while top-1 disagreement stays near 1.3%.
+Perturbing the Muon momentum buffer is as consequen-
+tial as perturbing the weights: across nine matched am-
+plitudes the median momentum-to-weight ratio is 0.97 for
+update separation and 0.93 for parameter separation. Be-
+cause the buffer is orthogonalized before each update, per-
+turbing it changes the direction of later updates even when
+the weights are identical. Within the state perturbations,
+the second moment carries the amplitude response: rais-
+ing ϵ from 10−6 to 10−4 lifts parameter separation from
+4.1 × 10−4 to 1.8 × 10−3, while the other channels stay
+near 10−4. The second moment thus controls how strongly
+a state difference is converted into an update. The first mo-
+ment sets the direction of the next update, while √v sets
+how far the update travels along it.
+A different data stream instead gives update separation near
+1.39 at every checkpoint, more than an order of magni-
+tude above any state perturbation. A state perturbation en-
+ters once and then propagates through unchanged maps,
+whereas a different batch stream changes the map at ev-
+ery step, so the comparison separates divergence seeded
+6
+Hidden Sensitivity in LLM Pre-training
+1000 2000 3000 4000 5000
+checkpoint
+0.2
+0.4
+0.6
+0.8
+1.0
+1.2
+sensitivity score
+A
+seed 1
+seed 2
+seed 3
+0.8x LR
+0.8x LR seed 1 seed 2 seed 3
+100
+101
+102
+sensitive / stable response
+5x
+25x
+46x
+11x
+B
+250 500 750 1000 1250 1500 1750 2000
+OLMo-1B checkpoint
+7.0
+7.1
+7.2
+7.3
+7.4
+sensitivity score
+C
+loss
+diff.
+logits
+KL
+top-1
+dis.
+benchmark
+dis.
+generation
+div.
+10−4
+10−3
+10−2
+10−1
+100
+mean over 28 OLMo pairs
+5.6e-04
+8.7e-04
+2.3%
+0.88%
+34.3%
+D
+Figure 4. Sensitivity transfers across runs. A: sensitivity scores across checkpoints for three seeds and a 0.8×-learning-rate run; hollow
+markers: selected sensitive checkpoints. B: high-to-low response ratio. C–D: OLMo-1B scores and output change after 1000 steps.
+by the checkpoint from divergence sustained by continuing
+inputs. At step 1000 the data-stream condition still shows
+8.7% top-1 disagreement, against at most 1.9% for the state
+conditions, and its parameter separation of 3.37 × 10−3
+exceeds the state range of 1.1–7.1 × 10−4. The diver-
+gence therefore persists at the token level as well as in the
+weights. Appendix L gives the full conditions.
+5. Training Control
+If sensitivity changes across training, stabilization timing
+should matter. We vary controller strength to measure how
+much separation can be reduced and at what validation-
+loss cost, then hold the scheduled activation budget fixed
+to test whether sensitivity-chosen windows beat gradient-
+and update-norm schedules. The sweep spans basic, tuned,
+and strong variants, so it traces a frontier rather than one
+operating point.
+Intervention design. We use the baseline diagnostic
+scores to decide when to apply AdamW stabilization. The
+schedule is offline and replayed in a subsequent training
+run. The basic variant reduces the effective learning rate
+and damps first-moment memory; stronger variants also
+slow second-moment adaptation, damp the preconditioner,
+and cap update size relative to weight norm.
+The design follows the state differential in Equa-
+tion 7. Write the update perturbation as qu,t+1 =∑
+z∈{θ,m,v} Dz,tqz,t, where Dz,t is its linear coefficient
+with respect to state block z. The next weight displacement
+obeys
+∥qθ,t+1∥ ≤ |1 − ηtλw|∥qθ,t∥
++ ηt
+∑
+z∈{θ,m,v}
+∥Dz,t∥∥qz,t∥. (14)
+The bound separates an inherited weight difference from
+differences introduced through the next update: reducing
+the learning rate weakens the latter, while first-moment
+damping, preconditioner damping, slower second-moment
+adaptation, and update caps each limit another contribu-
+tion. Appendix J gives the full local-bound argument and
+all constants.
+Matched budgets. To test window selection, we keep
+the intervention strengths and the number of intervals at
+each strength unchanged, so all schedules use the same
+activation budget. Sensitivity intervals follow the offline
+scores; the gradient and update schedules take the check-
+points where that norm is largest, so only the checkpoints
+at which they act differ. Their scheduled mean activation is
+0.0759 and mean learning-rate scale is 0.976. Table 3 aver-
+ages 200-step update separation over ten checkpoints and
+7
+Hidden Sensitivity in LLM Pre-training
+0.00 0.05 0.10 0.15 0.20 0.25
+validation-loss increase (nats)
+0
+20
+40
+60
+80
+response reduction (%)
+AdamW
+basic
+sensitivity strong
+gradient
+update
+A
+AdamW grad. update score
+0.0
+0.1
+0.2
+0.3
+0.4
+0.5
+0.6
+update distance after 200 steps
+B
+θ Adam-m Adam-v
+sKL top-1 bench. gen.
+10−4
+10−3
+10−2
+10−1
+100
+error or divergence
+C AdamW grad. sens.
+Figure 5. Timing of stabilization. A: response reduction versus validation-loss increase. B: matched-budget update separation by state
+channel. C: output disagreement and generation divergence; lower is better.
+three state channels; its final three rows share this sched-
+uled budget. Separation alone cannot show whether tim-
+ing helps: suppressing optimization also suppresses sepa-
+ration. Validation loss therefore measures whether the re-
+duction preserves learning progress. Stronger intervention
+lowers separation to about 0.14 but raises validation loss to
+4.143, as Figure 5A shows. At matched scheduled strength,
+the sensitivity schedule instead reduces separation by 7.0%
+relative to gradient selection and 7.3% relative to update
+selection, with loss between the two, as Table 3 reports.
+Output agreement. Table 4 evaluates a 10−5 weight per-
+turbation after 200 continuation steps. AdamW, cautious
+AdamW, and SPAM use their own high-score checkpoints
+(steps 2000, 2000, and 1750); both matched schedules use
+2000. Token metrics average 40 held-out batches; gener-
+ation uses 128 prompts and 64 greedy tokens; benchmark
+disagreement covers the full validation sets.
+At the shared checkpoint, sensitivity timing reduces top-
+1 disagreement from 35.7% to 0.83% and benchmark dis-
+agreement from 16.2% to 0.07%, and raises generation ex-
+act match from 0.8% to 88.3% (Table 4, Figure 5C). The
+gradient schedule is close on disagreement but lower on ex-
+act match; KL averages steps, whereas exact match scores
+whole sequences. Appendix comparisons with SPAM
+(Huang et al., 2025) and cautious AdamW (Liang et al.,
+2026) leave top-1 disagreement near 35–39% while con-
+trolling gradient scale, so the properties are distinct.
+The two readings also differ in what they average. The 7%
+figure spans ten checkpoints and three channels, whereas
+behavior is measured at the single shared checkpoint.
+There, small changes settle near-ties and flips concentrate
+at low-margin positions, so a modest cut in mean sepa-
+ration removes most of the disagreement. The gradient
+schedule matches this on top-1 (0.76% versus 0.83%) but
+trails by 7.8 points of exact match, damping the wrong win-
+dow. Strength alone reaches 0.137 but costs 4.143 valida-
+tion loss, 0.11 nats above the matched schedule.
+Table 3. Controller comparison. Response is 200-step update
+separation averaged over ten checkpoints and three channels; the
+last three rows share a scheduled budget.
+Method / schedule Response Val. loss
+AdamW 0.514 3.919
+Sensitivity / basic 0.453 3.934
+Sensitivity / tuned 0.227 4.030
+Sensitivity / strong 0.137 4.143
+Gradient / matched 0.244 4.028
+Update / matched 0.245 4.088
+Sensitivity / matched 0.227 4.030
+Table 4. Output agreement after 200 continuation steps at the
+shared sensitive checkpoint. sKL: symmetric KL; dis.: disagree-
+ment; Gen. EM: greedy-generation exact match.
+Method sKL Top-1 dis. Gen. EM Bench. dis.
+AdamW 0.319993 35.71% 0.8% 16.21%
+Cautious AdamW 0.372854 38.55% 0.0% 18.45%
+SPAM 0.307452 34.89% 0.0% 15.31%
+Gradient schedule 0.000153 0.76% 80.5% 0.13%
+Sensitivity schedule 0.000167 0.83% 88.3% 0.07%
+6. Conclusion
+We study how small perturbations propagate through pre-
+training by treating weights and optimizer memory as an
+evolving dynamical state. A normalized score measures
+local sensitivity, and paired continuations trace perturba-
+tions to logits, generations, and benchmark decisions. At
+a sensitive checkpoint, a 10−5 weight perturbation leaves
+validation loss close yet changes 35.7% of top-1 predic-
+tions and 16.2% of benchmark answers after 200 steps.
+Moments matter as much as weights, the pattern transfers
+to 1B parameters, and offline-timed stabilization reduces
+top-1 disagreement to 0.83% while recovering 88.3% ex-
+act generation match at a validation-loss cost of 0.11 nats.
+The effect persists from 200 to 2000 steps and across ampli-
+tudes, so the sensitive windows are not tied to one horizon.
+Across seeds, scales, and channels, sensitivity concentrates
+in identifiable windows, is predicted by the score, and can
+be controlled at small cost.
+8
+Hidden Sensitivity in LLM Pre-training
+Impact Statement
+Modeling language-model pre-training as a dynamical sys-
+tem provides a way to study the effects of small perturba-
+tions with tools developed over decades in dynamical sys-
+tems and control. Our work connects this perspective to op-
+timizer state, measurable sensitivity, and subsequent model
+behavior. It supports further investigation of stability, bi-
+furcations, and feedback control during pre-training, offer-
+ing concrete questions about how training regimes change
+and how interventions shape their trajectories. The broader
+scientific opportunity is to bring these established analyti-
+cal methods into the study and design of large-model pre-
+training.
+References
+Bai, Z., Zhou, Z., Zhao, J., Li, X., Li, Z., Xiong, F.,
+Yang, H., Zhang, Y., and Xu, Z.-Q. J. Adaptive pre-
+conditioners trigger loss spikes in Adam. arXiv preprint
+arXiv:2506.04805, 2025.
+Biderman, S., Schoelkopf, H., Anthony, Q. G., Bradley,
+H., O’Brien, K., Hallahan, E., Khan, M. A., Purohit, S.,
+Prashanth, U. S., Raff, E., et al. Pythia: A suite for an-
+alyzing large language models across training and scal-
+ing. In Proceedings of the International Conference on
+Machine Learning, 2023.
+Bisk, Y., Zellers, R., Le Bras, R., Gao, J., and Choi, Y.
+PIQA: Reasoning about physical commonsense in natu-
+ral language. In Proceedings of the AAAI Conference on
+Artificial Intelligence, 2020.
+Chemnitz, D. and Engel, M. Characterizing dynamical sta-
+bility of stochastic gradient descent in overparameter-
+ized learning. Journal of Machine Learning Research,
+26(134):1–46, 2025.
+Chen, R. T. Q., Rubanova, Y., Bettencourt, J., and Du-
+venaud, D. K. Neural ordinary differential equations.
+In Advances in Neural Information Processing Systems,
+2018.
+Clark, P., Cowhey, I., Etzioni, O., Khot, T., Sabharwal, A.,
+Schoenick, C., and Tafjord, O. Think you have solved
+question answering? Try ARC, the AI2 reasoning chal-
+lenge. arXiv preprint arXiv:1803.05457, 2018.
+Cohen, J. M., Kaur, S., Li, Y., Kolter, J. Z., and Talwalkar,
+A. Gradient descent on neural networks typically occurs
+at the edge of stability. In International Conference on
+Learning Representations, 2021.
+D’Amour, A., Heller, K., Moldovan, D., Adlam, B., Ali-
+panahi, B., Beutel, A., Chen, C., Deaton, J., Eisenstein,
+J., Hoffman, M. D., Hormozdiari, F., Houlsby, N., Hou,
+S., Jerfel, G., Karthikesalingam, A., Lucic, M., Ma,
+Y., McLean, C., Mincu, D., Mitani, A., Montanari, A.,
+Nado, Z., Natarajan, V., Nielson, C., Osborne, T. F., Ra-
+man, R., Ramasamy, K., Sayres, R., Schrouff, J., Senevi-
+ratne, M., Sequeira, S., Suresh, H., Veitch, V., Vladymy-
+rov, M., Wang, X., Webster, K., Yadlowsky, S., Yun, T.,
+Zhai, X., and Sculley, D. Underspecification presents
+challenges for credibility in modern machine learning.
+Journal of Machine Learning Research, 23(226):1–61,
+2022.
+E, W. A proposal on machine learning via dynamical sys-
+tems. Communications in Mathematics and Statistics, 5
+(1):1–11, 2017.
+Groeneveld, D., Beltagy, I., Walsh, E., Bhagia, A., Kinney,
+R., Tafjord, O., Jha, A. H., Ivison, H., Magnusson, I.,
+Wang, Y., et al. OLMo: Accelerating the science of lan-
+guage models. arXiv preprint arXiv:2402.00838, 2024.
+Haber, E. and Ruthotto, L. Stable architectures for deep
+neural networks. Inverse Problems, 34(1):014004, 2017.
+Hardt, M., Recht, B., and Singer, Y. Train faster, gener-
+alize better: Stability of stochastic gradient descent. In
+Proceedings of the International Conference on Machine
+Learning, 2016.
+Herrmann, L. M., Granz, M., and Landgraf, T. Chaotic
+dynamics are intrinsic to neural network training with
+SGD. In Advances in Neural Information Processing
+Systems, 2022.
+Huang, T., Zhu, Z., Jin, G., Liu, L., Wang, Z., and Liu,
+S. SPAM: Spike-aware Adam with momentum reset for
+stable LLM training. arXiv preprint arXiv:2501.06842,
+2025.
+Jim´enez-Gonz´alez, P., Soriano, M. C., and Lacasa, L.
+Leveraging chaotic transients in the training of artificial
+neural networks. Physical Review Research, 8:L022032,
+2026.
+Kingma, D. P. and Ba, J. Adam: A method for stochastic
+optimization. In International Conference on Learning
+Representations, 2015.
+Li, Q., Tai, C., and E, W. Stochastic modified equations and
+adaptive stochastic gradient algorithms. In Proceedings
+of the International Conference on Machine Learning,
+2017.
+Li, Q., Chen, L., Tai, C., and E, W. Maximum principle
+based algorithms for deep learning. Journal of Machine
+Learning Research, 18(165):1–29, 2018.
+9
+Hidden Sensitivity in LLM Pre-training
+Li, Q., Tai, C., and E, W. Stochastic modified equations
+and dynamics of stochastic gradient algorithms I: Math-
+ematical foundations. Journal of Machine Learning Re-
+search, 20(40):1–47, 2019.
+Liang, K., Chen, L., Liu, B., and Liu, Q. Cautious op-
+timizers: Improving training with one line of code. In
+International Conference on Learning Representations,
+2026.
+Loshchilov, I. and Hutter, F. Decoupled weight decay regu-
+larization. In International Conference on Learning Rep-
+resentations, 2019.
+Molybog, I., Albert, P., Chen, M., DeVito, Z., Esiobu, D.,
+Goyal, N., Koura, P. S., Narang, S., Poulton, A., Silva,
+R., et al. A theory on Adam instability in large-scale ma-
+chine learning. arXiv preprint arXiv:2304.09871, 2023.
+Raffel, C., Shazeer, N., Roberts, A., Lee, K., Narang, S.,
+Matena, M., Zhou, Y., Li, W., and Liu, P. J. Exploring
+the limits of transfer learning with a unified text-to-text
+transformer. Journal of Machine Learning Research, 21
+(140):1–67, 2020.
+Shanmugavelu, S., Taillefumier, M., Culver, C., Hernan-
+dez, O., Coletti, M., and Sedova, A. Impacts of
+floating-point non-associativity on reproducibility for
+HPC and deep learning applications. arXiv preprint
+arXiv:2408.05148, 2024.
+Sharafi, N., Martin, C., and Hallerberg, S. Weight dy-
+namics of learning networks. Physical Review E, 111:
+054208, 2025.
+Soldaini, L., Kinney, R., Bhagia, A., Schwenk, D., Atkin-
+son, D., Authur, R., Bogin, B., Chandu, K. R., Dumas,
+J., Elazar, Y., et al. Dolma: An open corpus of three
+trillion tokens for language model pretraining research.
+arXiv preprint arXiv:2402.00159, 2024.
+Storm, L., Linander, H., Bec, J., Gustavsson, K., and
+Mehlig, B. Finite-time Lyapunov exponents of deep
+neural networks. Physical Review Letters, 132:057301,
+2024.
+Summers, C. and Dinneen, M. J. Nondeterminism and in-
+stability in neural network optimization. In Proceedings
+of the International Conference on Machine Learning,
+2021.
+Wortsman, M., Liu, P. J., Xiao, L., Everett, K. E., Alemi,
+A. A., Adlam, B., Co-Reyes, J. D., Gur, I., Kumar, A.,
+Novak, R., Pennington, J., Sohl-Dickstein, J., Xu, K.,
+Lee, J., Gilmer, J., and Kornblith, S. Small-scale prox-
+ies for large-scale Transformer training instabilities. In
+International Conference on Learning Representations,
+2024.
+Wu, L. and Su, W. J. The implicit regularization of dynam-
+ical stability in stochastic gradient descent. In Proceed-
+ings of the International Conference on Machine Learn-
+ing, 2023.
+Zellers, R., Holtzman, A., Bisk, Y., Farhadi, A., and Choi,
+Y. HellaSwag: Can a machine really finish your sen-
+tence? In Proceedings of the 57th Annual Meeting of the
+Association for Computational Linguistics, 2019.
+10
+Hidden Sensitivity in LLM Pre-training
+The appendix documents the probe, its validation, and the
+full result summaries. Appendices A and B give the im-
+plementation and scope; Appendices C–D test endpoint
+prediction; Appendix E relates local response to output
+changes; Appendices F–H derive the state map, the rela-
+tive geometry, and the perturbation channels; and Appen-
+dices I–L record settings, controller details, full summaries,
+and the Muon pilot.
+A. Probe Implementation and Interpretation
+Probe cost is material. On one RTX 3090, a small-model
+AdamW step takes 71.54±0.55 ms; a three-iteration probe
+takes 1.002 ± 0.007 s and 11.61 GB, versus 5.80 GB for
+training. Probing every 500 steps adds about 2.8% amor-
+tized time. Controller steps take 86.56±0.10 ms, a separate
+21.0% overhead. An end-to-end compute comparison must
+include both costs.
+The diagnostic reports a local tangent response.
+The parameter block is initialized with Gaussian noise and
+the moment blocks with zero. The initial tangent is nor-
+malized in the raw extended-state RMS norm, not Equa-
+tion 12. At local iteration j, the code applies the analyt-
+ical Adam tangent recurrence, evaluates the relative norm
+nj = N(~qj+1) + 10−12, and records it. The reported score
+uses the last recorded factor,
+SK = log nK−1 K . (15)
+Each preceding iteration renormalizes the tangent before
+the next step, so nK−1 measures the relative response of
+a locally unit-sized tangent over the final Adam step, not
+the cumulative growth of an unnormalized tangent across
+the window. The 1/K factor gives the score the same per-
+step scaling as Equation 9, but SK is not an estimate of that
+finite-time exponent: Equation 9 accumulates growth over
+the entire window, whereas the numerator of SK is the fi-
+nal step’s local response, measured after every preceding
+iteration has renormalized the tangent. We therefore treat
+the score as a local ranking statistic for checkpoint com-
+parison and intervention timing, not as a contraction cer-
+tificate, and validate its association with finite responses
+empirically. For the small-model implementation, the tan-
+gent passed to the next iteration is ~qj+1/nj. For the model-
+parallel OLMo implementation, it is normalized by its raw
+RMS norm instead. OLMo uses K = 1, so intermediate
+normalization does not affect its reported single-iteration
+result. The update-space score is defined analogously; the
+raw-state variant has its own normalization convention and
+should not be interpreted as an otherwise identical change
+of metric.
+The small-model probe holds checkpoint parameters, the
+batch gradient, Hessian action, and learning rate fixed
+Algorithm 1 Normalized Adam-state checkpoint diagnos-
+tic
+Require: Checkpoint (θ, m, v), diagnostic batch B, win-
+dow K, optimizer settings
+1: Compute g = ∇ℓ(θ; B) and retain Hessian–vector
+products
+2: Draw qθ ∼ N (0, I), set qm = qv = 0, and normalize
+the raw state tangent
+3: for j = 0, . . . , K − 1 do
+4: Update local moments with Equations (1)–(2), and
+their tangents with Equations (5)–(8)
+5: Compute update and log-preconditioner tangents
+6: Evaluate nj = N(~qj+1) + 10−12 using Equation 12
+7: Record the relative norm and renormalize the next
+tangent as described in Appendix A
+8: end for
+9: Return score SK using Equation 15
+while advancing analytical moment recurrences and bias-
+correction counters. Parameter denominators use the
+checkpoint tensors, and update denominators use each local
+iteration’s computed direction. This avoids simulating the
+nonlinear model trajectory but does not produce the Jaco-
+bian product along subsequent realized training states and
+batches.
+Square roots use a 10−30 second-moment floor. Clipping
+and optimizer masks are piecewise differentiable, while
+floating-point rounding and 8-bit moment storage are not
+represented by the smooth tangent recurrence. OLMo mo-
+ment buffers are dequantized into FP32 coordinates for the
+probe. The result describes an analytical local surrogate,
+not an exact derivative of quantized hardware execution.
+Finite perturbations must be measured after casting, since
+sufficiently small changes may be rounded away.
+B. Scope and Further Validation
+The dense predictive comparison uses ten checkpoints from
+one trajectory. The reported MAE interval includes zero
+improvement, and the sign-flip test does not establish a
+statistically reliable advantage. Nearby checkpoints share
+history. High/low checkpoints also differ in training stage,
+learning rate, and optimizer state. Replications cover three
+small-model seeds and one OLMo continuation; repeated
+amplitudes, channels, and horizons are dependent condi-
+tions.
+The additional validation uses the existing three training
+seeds and checkpoints to measure independent perturbation
+responses and evaluate prediction on a held-out training
+seed. Repeated directions refine each checkpoint response.
+SPAM and cautious AdamW test Adam-family variants; a
+different optimizer family requires its own state and update
+derivative. Offline schedule comparisons match activation
+11
+Hidden Sensitivity in LLM Pre-training
+strength, and probe cost is reported separately from training
+cost.
+C. Endpoint Prediction from Checkpoint
+Statistics
+The checkpoint contrasts raise a second explanation: sen-
+sitivity may largely follow the size of the training step. We
+compare the sensitivity score against learning rate, update
+norm, gradient norm, and curvature using responses from
+the separate paired continuations; Table 5 reports the corre-
+lations. After averaging continuous-perturbation responses
+within each of ten checkpoints, learning rate and update
+norm correlate with final update separation at 0.984 and
+0.979, compared with 0.640 for the sensitivity score. For
+empirical log-update growth, the correlations are 0.872,
+0.892, and 0.731. Step-scale statistics thus explain much
+of the endpoint response.
+The score retains an association with growth after control-
+ling for learning rate and update norm: the partial corre-
+lation is 0.692 (p = 0.057, six degrees of freedom). In
+nested leave-one-checkpoint-out ridge regression, adding
+the score to the simple features reduces growth MAE by
+14.5%, as Figure 6B shows; the bootstrap 95% interval
+is −3.3% to 30.7%, and the paired sign-flip test gives
+p = 0.143. The original result concerns growth on this
+trajectory. Independent cross-seed validation gives target-
+dependent changes without a consistent advantage over
+combined simple baselines; Appendix D reports the com-
+parison.
+D. Independent Cross-Seed Prediction
+Validation
+The additional validation reuses the three existing train-
+ing trajectories and their ten checkpoints. Three indepen-
+dent parameter-perturbation directions at each checkpoint
+give 90 paired continuations and 30 checkpoint-level ob-
+servations. Each continuation lasts 200 steps. The re-
+sponse batches and directions are separate from the diag-
+nostic probe. Both branches use an effective response batch
+of 16 sequences, accumulated from microbatches of two to
+bound memory. This numerical cohort is analyzed sepa-
+rately from the original 364 paired trajectories.
+Directions are aggregated by the checkpoint median. An
+outer fold holds out one complete training seed. Stan-
+dardization and ridge regularization use only the remaining
+seeds, with inner validation also split by training seed. The
+combined simple baseline includes gradient norm, update
+norm, update-to-weight ratio, learning rate, current training
+loss, and the change in mean training loss between the two
+preceding 100-step windows. These features are available
+before the continuation. The augmented predictor adds the
+Table 5. Pearson correlations of checkpoint statistics with future
+update separation and growth over ten checkpoints.
+Diagnostic Endpoint Growth Early growth
+Norm. score 0.640 0.731 0.628
+Gradient norm -0.229 -0.177 -0.370
+Update norm 0.979 0.892 0.979
+Learning rate 0.984 0.872 0.991
+Curvature proxy 0.216 0.182 0.133
+existing checkpoint sensitivity score.
+The interval in Table 6 resamples entire seed error blocks
+conditional on fitted out-of-fold predictions. With three
+trajectories it is descriptive; the last column gives the ex-
+act whole-seed sign-flip test. The incremental changes de-
+pend on the prediction target. Adding the score reduces the
+point-estimate errors for final update separation and token
+disagreement, while increasing errors for early growth and
+final parameter separation. These three-seed results do not
+establish a consistent predictive advantage over the com-
+bined simple baseline. They complement the original ten-
+checkpoint analysis, which uses a different growth horizon
+and feature set.
+For the training-stage comparison, checkpoints are
+matched at exactly the same global step with at
+most a 1% relative learning-rate difference. A sepa-
+rate performance-matched analysis adds a 0.05-nat pre-
+continuation validation-loss caliper. Within each step, the
+eligible pair with the largest score gap is selected without
+using subsequent responses. Ten stage pairs satisfy the per-
+formance caliper. Their median high-minus-low update-
+separation difference is 0.00315, whereas the correspond-
+ing median token-disagreement difference is −0.00244.
+Thus matched trajectory and behavioral effects must be re-
+ported separately. These pairs reuse the same three training
+trajectories and are descriptive comparisons, not ten inde-
+pendent training replications.
+The primary growth target is the log-update-distance
+slope over steps 1–20. Final parameter separation uses
+the predefined reference-endpoint normalization ∥θpert H −
+θref H ∥2/(∥θref H ∥2 + 10−12). Token behavior is evaluated on
+four shared validation batches, separately from the original
+full benchmark and 128-prompt evaluations. The analysis
+design was refined after partial collection and is not a pre-
+registered experiment.
+E. Local Response and Output Changes
+For a twice continuously differentiable realized-window
+map F , assume ∥D2F (z)∥ ≤ L on the line segment be-
+tween x and x + δ. Taylor’s theorem gives
+∥F (x + δ) − F (x) − DF (x)δ∥ ≤ 1 2L∥δ∥2. (16)
+12
+Hidden Sensitivity in LLM Pre-training
+0.2 0.4 0.6 0.8 1.0
+sensitivity score
+0.005
+0.010
+0.015
+0.020
+0.025
+log-update growth
+2000
+4000
+n=10, r=0.73
+A
+Simple Score Both
+0.0
+0.2
+0.4
+0.6
+0.8
+1.0
+MAE / mean baseline
+B
+Figure 6. Checkpoint statistics and endpoint prediction. A: sensitivity score versus log-update growth. B: leave-one-checkpoint-out
+MAE relative to the mean baseline; lower is better.
+Table 6. Cross-seed incremental prediction. MAE reduction from adding the sensitivity score to the simple feature set; intervals resample
+whole-seed errors and the last column gives the exact sign-flip test.
+Prediction target MAE reduction Seed-block interval (%) Sign-flip p
+Early log-update growth -4.1% [−11.9,−0.6] 0.25
+Parameter separation -3.4% [−7.1, 3.5] 0.75
+Update separation 4.0% [−0.8, 7.8] 0.50
+Token disagreement 6.3% [−0.9, 14.4] 0.50
+This bounds the error of the tangent response in a fixed
+norm. It does not justify extrapolating the frozen check-
+point score to a 200-step saturated response.
+For held-out loss, ∆L = ∇L⊤∆θ + O(∥∆θ∥2). Logits
+instead change as ∆z = Jz∆θ + O(∥∆θ∥2). A displace-
+ment can have a small projection onto the average-loss gra-
+dient and still change individual logits. If the original top-
+logit margin is µ, the top prediction is preserved whenever
+∥∆z∥∞ < µ/2. Small-margin tokens can therefore flip
+with small loss changes. Loss and prediction agreement
+measure different projections of the model change.
+F. Mathematical Construction of
+Optimizer-Aware Finite-Time Stability
+This appendix derives the AdamW state map and the ge-
+ometry underlying the local sensitivity analysis. Adam mo-
+ments belong to the state, and local response is conditioned
+on the realized batches and optimizer settings. The relative
+coordinates specify the distance used to compare displace-
+ments.
+F.1. Pre-training as a random non-autonomous
+dynamical system
+Let (Ω,F, P) describe all exogenous randomness in pre-
+training. A realization ω ∈ Ω determines the batch stream,
+dropout masks, numerical kernels, collective-reduction or-
+der, and finite precision effects. Write
+ξt(ω) = (Bt, ζt) (17)
+for the batch and remaining numerical randomness at step
+t. Deterministic controls such as the learning-rate schedule
+and optimizer hyperparameters are collected in
+αt = (ηt, β1,t, β2,t, ϵt, λw,t). (18)
+For parameters θt ∈ Rd and Adam memory mt, vt ∈ Rd,
+the endogenous state is
+xt = (θt, mt, vt) ∈ X = R3d. (19)
+The realized training process is the random cocycle
+xt+1 = Tt,ω(xt) := T (xt; αt, ξt(ω)). (20)
+It is non-autonomous because αt and ξt change with t, and
+stochastic before conditioning on ω. Once a realized en-
+vironment is fixed, (20) is a deterministic finite sequence
+of maps. This conditional object is what our same-batch
+paired trajectories probe.
+Two notions of sensitivity must be separated. An endoge-
+nous state perturbation changes xt while holding the future
+drive fixed:
+x′ t = xt + δxt, ξ′ t:t+K−1 = ξt:t+K−1. (21)
+An exogenous perturbation, such as batch-order change, in-
+stead uses x′ t = xt but ξ′ j ̸= ξj for some j ≥ t. Only the
+first is governed by the homogeneous tangent map. The
+second obeys a forced tangent equation, derived below.
+F.2. The exact AdamW state map
+For the realized mini-batch loss ℓt(θ) = ℓ(θ; Bt, ζt), define
+gt = ∇ℓt(θt), Ht = ∇2ℓt(θt). (22)
+13
+Hidden Sensitivity in LLM Pre-training
+With elementwise product ⊙, AdamW performs
+mt+1 = β1mt + (1 − β1)gt, (23)
+vt+1 = β2vt + (1 − β2)(gt ⊙ gt), (24)
+ˆmt+1 = c1,t+1mt+1, c1,t+1 = (1 − βt+1 1 )−1, (25)
+ˆvt+1 = c2,t+1vt+1, c2,t+1 = (1 − βt+1 2 )−1, (26)
+ut+1 = ˆmt+1 ⊘ (
+√
+ˆvt+1 + ϵ), (27)
+θt+1 = (1 − ηtλw)θt − ηtut+1. (28)
+Here ut+1 is the preconditioned Adam direction before
+multiplication by ηt. Decoupled weight decay appears only
+in (28); this distinction matters in the Jacobian.
+F.3. Linearization of the extended AdamW state
+Let
+qt = (qθ,t, qm,t, qv,t) = ∂xt(r) ∂r |r=0 (29)
+be the tangent generated by a differentiable perturbation
+family xt(r) = xt + rqt + o(r). Because Dθgt[qθ,t] =
+Htqθ,t, define
+ht := Htqθ,t. (30)
+The implementation evaluates this Hessian–vector product
+without constructing Ht. Differentiating the two moment
+recurrences in (24) gives
+qm,t+1 = β1qm,t + (1 − β1)ht, (31)
+qv,t+1 = β2qv,t + 2(1 − β2) Diag(gt)ht. (32)
+Bias-correction factors are state-independent, hence
+q ˆm,t+1 = c1,t+1qm,t+1, qˆv,t+1 = c2,t+1qv,t+1. (33)
+To differentiate the adaptive direction, let
+rt+1 = (
+√
+ˆvt+1 + ϵ)−1, ut+1 = ˆmt+1 ⊙ rt+1. (34)
+Coordinatewise differentiation yields
+qr,t+1 = − qˆv,t+1
+2
+√
+ˆvt+1(
+√
+ˆvt+1 + ϵ)2 , (35)
+qu,t+1 = rt+1 ⊙ q ˆm,t+1 − ˆmt+1 ⊙ qˆv,t+1
+2
+√
+ˆvt+1(
+√
+ˆvt+1 + ϵ)2 . (36)
+All square roots use a small positive floor in computation.
+Finally,
+qθ,t+1 = (1 − ηtλw)qθ,t − ηtqu,t+1. (37)
+Equations (31)–(37) are the recurrence implemented by the
+single-device and model-parallel probes.
+For clarity, let Rt = Diag(rt+1) and
+St = Diag( ˆmt+1
+2
+√
+ˆvt+1(
+√
+ˆvt+1 + ϵ)2 ). (38)
+Then the update-direction differential is
+qu,t+1 = Rtc1,t+1[β1qm,t + (1 − β1)Htqθ,t]
+− Stc2,t+1[β2qv,t
++ 2(1 − β2) Diag(gt)Htqθ,t].
+(39)
+This expression exposes three amplification mechanisms:
+curvature Ht, first-moment memory, and the second-
+moment/preconditioner factor St. When coordinates of
+ˆv are small, St can be large even if the loss curve is
+smooth. This is why parameter-only stability is insufficient
+for AdamW.
+F.4. The block Jacobian and finite-time propagator
+Equations above define a block Jacobian Jt = DxTt,ω(xt)
+such that qt+1 = Jtqt. Writing Dθ,t, Dm,t, Dv,t for the
+three linear coefficients in (39),
+qu,t+1 = Dθ,tqθ,t + Dm,tqm,t + Dv,tqv,t, (40)
+the block Jacobian Jt is specified without materializing a
+matrix by
+[Jtq]θ = [(1 − ηtλw)I − ηtDθ,t]qθ (41)
+− ηtDm,tqm − ηtDv,tqv, (42)
+[Jtq]m = (1 − β1)Htqθ + β1qm, (43)
+[Jtq]v = 2(1 − β2) Diag(gt)Htqθ + β2qv. (44)
+The K-step tangent propagator conditional on the realized
+drive is
+Φt,K(ω) = Jt+K−1(ω)··· Jt(ω), qt+K = Φt,Kqt.
+(45)
+No stationarity or asymptotic limit is required.
+For a discrete exogenous change, define its finite one-step
+injection along the reference trajectory by
+dexog t := T (xt; αt, ξ′ t) − T (xt; αt, ξt). (46)
+Linearizing only with respect to the continuous state dis-
+placement gives the first-order forced response
+∆xt+K ≃ Φt,K∆xt +
+K−1∑
+j=0
+Φt+j+1,K−j−1dexog t+j . (47)
+Thus batch-order experiments measure both injection mag-
+nitude and subsequent amplification. They are displayed
+separately from homogeneous state perturbations in our
+figures.
+G. Optimizer-Relative Geometry and
+Finite-Time Growth
+The raw extended state adds parameters, moments, and
+squared moments, so its Euclidean norm changes with loss
+14
+Hidden Sensitivity in LLM Pre-training
+scaling and unit choice. The following sections define the
+layer-balanced coordinates, the resulting optimizer-relative
+norm, and the directional exponents computed in it, then
+connect tangent growth to finite perturbations.
+G.1. Coordinate dependence of raw Euclidean state
+distance
+The raw norm ∥q∥2 2 = ∥qθ∥2 2+∥qm∥2 2+∥qv∥2 2 adds parame-
+ters, gradients, and squared gradients and changes with the
+choice of units. If the loss is rescaled by c > 0, then ap-
+proximately m ↦→ cm, v ↦→ c2v, while the Adam direction
+ˆm/(
+√
+ˆv + ϵ) is nearly unchanged away from the ϵ floor.
+A raw state norm can therefore change by orders of mag-
+nitude without a comparable change in optimizer behavior.
+The negative raw-state score in our ablation reflects this co-
+ordinate dependence alongside update-space expansion.
+G.2. Layer-balanced relative coordinates
+Partition parameters into tensors or layers L. For aligned
+collections a = (aℓ)ℓ∈L and b = (bℓ)ℓ∈L, define
+R(a; b)2 = 1 |L| ∑ ℓ∈L RMS(aℓ)2 RMS(bℓ)2 + ε2 floor , (48)
+where εfloor is a numerical floor. Equal averaging over ten-
+sors prevents a large embedding matrix from automatically
+dominating every smaller normalization or projection ten-
+sor.
+The preconditioner coordinate is
+ρt+1 = log(
+√
+ˆvt+1 + ϵ). (49)
+Its tangent is
+qρ,t+1 = qˆv,t+1
+2
+√
+ˆvt+1(
+√
+ˆvt+1 + ϵ)
+. (50)
+This is dimensionless and directly measures multiplicative
+change in the diagonal coordinate system used by Adam.
+Our optimizer-relative tangent norm is
+∥qt∥2 opt = wθR(qθ,t; θt)2 + wuR(qu,t; ut)2
++ wρ
+1
+|L|
+∑
+ℓ∈L
+RMS(q(ℓ) ρ,t)2. (51)
+The reported experiments use equal weights. The three
+terms answer distinct questions: relative motion of the
+model, relative motion of the direction that will update it,
+and deformation of Adam’s preconditioning geometry.
+G.3. Directional and maximal finite-time exponents
+For a nonzero initial tangent qt, the directional finite-time
+exponent is
+λt,K(qt; ω) = 1 K log ∥Φt,K(ω)qt∥opt,t+K ∥qt∥opt,t . (52)
+The maximal exponent in this metric is
+λmax t,K (ω) = 1 K log ∥M 1/2 t+KΦt,KM −1/2 t ∥2, (53)
+where Mt is the local positive metric associated with (51).
+Computing (53) exactly is infeasible at LLM scale. Matrix-
+free directional multiplication evaluates parameter-initiated
+displacements through the extended dynamics. Channel-
+specific nonlinear replays separately initialize perturba-
+tions in θ, m, and v. At LLM dimension and short K,
+a random-direction probe characterizes typical parameter-
+seeded expansion; maximal expansion requires singular-
+vector optimization. Multiple tangent seeds test directional
+robustness; multiple diagnostic batches test dependence on
+the realized local map. Appendix A defines the score re-
+ported in the experiments.
+For the conventional realized-window exponent, metric
+renormalization gives the Benettin-style construction
+~qj+1 = Jt+jqj, (54)
+rj = ∥~qj+1∥opt,t+j+1, (55)
+qj+1 = ~qj+1/rj, (56)
+ˆλstate t,K = 1 K
+K−1∑
+j=0
+log rj. (57)
+The corresponding mathematical update-space projection
+replaces the full norm by
+∥qt∥u = R(qu,t; ut), ˆλupdate t,K = 1 K
+K−1∑
+j=0
+log ru,j.
+(58)
+The raw-state projection uses the RMS norm of
+(qθ, qm, qv). The score used in the reported ablations is
+defined in Appendix A.
+G.4. Frozen-local and realized-window interpretations
+The ideal realized-window propagator uses the sequence
+Jt, Jt+1, . . . , Jt+K−1 evaluated on subsequent batches and
+states. The small-model checkpoint diagnostic instead uses
+a short frozen-local probe: it reuses the checkpoint loss
+geometry while advancing the analytical Adam memory
+recurrence. It estimates repeated local expansion of the
+checkpoint map conditional on one batch. The OLMo
+model-parallel diagnostic uses K = 1, for which frozen-
+local and one-step realized interpretations coincide. Its
+saved AdamW8bit moment buffers are dequantized into
+FP32 tangent coordinates before the analytical recurrence.
+Our paired 200–2000-step trajectories are the nonlinear test
+of whether the local diagnostic transfers beyond this short
+probe.
+The distinction also explains why the conventional expo-
+nent at a checkpoint is not unique before specifying a diag-
+15
+Hidden Sensitivity in LLM Pre-training
+nostic batch. Formally,
+λt,K = λt,K(qt; ξt:t+K−1). (59)
+Averaging across tangent seeds estimates directional un-
+certainty conditional on a batch; averaging across diag-
+nostic batches estimates variability across local realized
+maps. Neither repeated perturbation amplitudes nor dif-
+ferent perturbation channels create additional independent
+checkpoint score samples.
+G.5. From tangent growth to finite perturbation
+response
+The link between tangent growth and paired trajectories
+follows from Taylor’s theorem. Assume the K-step map
+Ft,K = Tt+K−1 ◦ ··· ◦ Tt is twice continuously differen-
+tiable in a neighborhood of xt and supz ∥D2Ft,K(z)∥ ≤
+Lt,K. Then
+Ft,K(xt + δx) − Ft,K(xt) = Φt,Kδx + Rt,K(δx), (60)
+with
+∥Rt,K(δx)∥ ≤ Lt,K 2 ∥δx∥2. (61)
+Consequently, for sufficiently small ε = ∥δx∥,
+∥Ft,K(xt + δx) − Ft,K(xt)∥
+∥δx∥ = ∥Φt,Kδx∥ ∥δx∥ +O(ε). (62)
+Thus the local tangent growth rate predicts the initial log-
+distance growth. Once the quadratic remainder is non-
+negligible, trajectories may cross a threshold, saturate, or
+enter another basin. This is why our score comparison is
+strongest against empirical log-distance slope, while the
+amplitude sweep separately identifies the nonlinear regime.
+H. Perturbation Channels and Observable
+Projections
+The experiments perturb one state block at a time and com-
+pare the result against a batch-order change. This section
+defines those perturbations and projects the resulting dis-
+placement onto loss, logits, and discrete decisions.
+H.1. State perturbations used in the experiments
+For a state component z ∈ {θ, m, v}, a random directional
+perturbation is constructed as
+z′ = z + ε∥z∥2 r ∥r∥2 , r ∼ N (0, I), (63)
+with the other two components unchanged. The achieved
+relative distance is always measured after the perturbation
+is represented in the actual numerical dtype. For second
+moments, nonnegativity is enforced after perturbation. The
+three channels correspond to initial tangents
+q(θ) t = (r, 0, 0), q(m) t = (0, r, 0), q(v) t = (0, 0, r).
+(64)
+They excite different columns of the block Jacobian (44),
+but all can reach qu and subsequently qθ. This formally ex-
+plains why moment perturbations can be as consequential
+as parameter perturbations.
+Batch-order perturbation has qt = 0 and enters through the
+forcing term in (47). Its gradient/update directional dis-
+tance can approach
+√
+2 when two high-dimensional direc-
+tions decorrelate: for unit vectors a, b with a⊤b ≈ 0,
+∥a − b∥2 =
+√
+2 − 2a⊤b ≈ √ 2. (65)
+H.2. Why aggregate loss can remain close
+Let L(θ) be held-out loss. For a parameter displacement
+∆θ,
+L(θ + ∆θ) − L(θ) = ∇L(θ)⊤∆θ + 1 2∆θ⊤∇2L(¯θ)∆θ. (66)
+Even a large trajectory displacement can have small loss
+projection when it is nearly orthogonal to the held-out gra-
+dient or lies in a low-curvature subspace. Loss is therefore a
+scalar projection of a high-dimensional difference and pro-
+vides a scalar projection of the training trajectories.
+For an input x, let logits be zθ(x) and probabilities pθ(· |
+x) = softmax(zθ(x)). Locally,
+∆z(x) = Jz(x)∆θ + O(∥∆θ∥2). (67)
+The symmetric KL has the second-order form
+SKL(pθ, pθ+∆θ) = ∆z⊤[Diag(p)−pp⊤]∆z+O(∥∆z∥3),
+(68)
+up to the conventional factor determined by the symmetric-
+KL definition. This retains many directions that a dataset-
+averaged scalar loss cancels.
+Discrete predictions are controlled by margins. If i∗ is the
+top logit and
+µ(x) = zi∗(x) − max j̸=i∗ zj(x), (69)
+then the top-1 prediction is guaranteed unchanged when-
+ever
+∥∆z(x)∥∞ < µ(x)/2. (70)
+Examples with small margins can therefore change class
+under perturbations that barely move mean loss or aggre-
+gate accuracy. Generation compounds this effect autore-
+gressively: after the first token disagreement, the two mod-
+els condition on different prefixes, adding an exogenous
+16
+Hidden Sensitivity in LLM Pre-training
+forcing term at every later decoding step. For a multiple-
+choice candidate c, let Sc = ∑Tc j=1 log p(wc j | x, wc <j)
+and let µseq = Sc∗ − maxc̸=c∗ Sc. The selected candidate
+remains unchanged whenever 2 maxc
+∑Tc
+j=1 |∆ log p(wc j |
+x, wc <j)| < µseq. Thus token-level probability changes
+accumulate against a sequence-score margin. Equa-
+tions (66)–(70) motivate the experimental observable hier-
+archy from loss to KL, token churn, generation divergence,
+and benchmark answer churn.
+I. Experimental Settings and Existing Result
+Inventory
+This section records the full training and controller con-
+figuration and the coverage of every perturbation cohort.
+Both learning-rate schedules in Table 7 use linear warmup
+followed by cosine decay to 0.1 of the peak learning rate.
+Table 9 lists each cohort with its checkpoints, channels,
+amplitudes, horizons, and paired continuations; repeated
+channels and amplitudes are controlled conditions within
+a training run, not additional independent runs. Table 8
+gives the controller constants, and both matched schedules
+use the tuned row.
+For the expanded control evaluation, generation prompts
+are a seed-2027 stratified sample of 43 PIQA contexts, 43
+HellaSwag contexts, and 42 ARC-Easy contexts with an-
+swer choices and labels removed. Greedy decoding pro-
+duces 64 new tokens. Multiple-choice evaluation uses
+length-normalized candidate sequence log-likelihood on
+every validation example. We report exact flip counts and
+Wilson intervals in the accompanying JSONL files.
+The controller score at checkpoint t is held over the follow-
+ing 500-step interval. The sensitivity schedule is active on
+intervals beginning at steps 1500, 2000, 2500, and 3500.
+Matched schedules assign the same effective strengths ac-
+cording to gradient or update norm. After each active op-
+timizer step, moment damping multiplies the first moment
+by max(0.05, 1 − γmat).
+J. From Diagnosis to Stability Control
+The main text uses the checkpoint score as an offline sched-
+ule. This section writes the controller, identifies the terms
+in the state differential that each operation targets, and de-
+rives the local bound used to choose them.
+Let ˆλt be the piecewise-constant score from an offline base-
+line run and define activation
+at = (ˆλt − τ)+. (71)
+Our controller modifies factors that appear explicitly in the
+Jacobian (44). The effective learning-rate scale is
+ct = max
+(
+cmin, 1 1 + γat
+)
+, ηeff t = ctηt. (72)
+The first moment is damped by
+mt ← max(0.05, 1 − γmat)mt, (73)
+and second-moment adaptation is slowed via
+1 − βeff 2,t = 1 − β2 1 + γvat . (74)
+The numerical floor and preconditioner denominator are
+enlarged in sensitive windows, reducing the magnitude of
+Rt and St in (39). Finally, the preconditioned Adam dis-
+placement ∆θAdam t before decoupled weight decay obeys
+the cap
+∥∆θAdam t ∥2 ≤ cu∥θt∥2. (75)
+These operations target identifiable terms in a local upper
+bound. For any induced norm,
+∥qθ,t+1∥ ≤ |1 − ηtλw|∥qθ,t∥
++ ηt
+(
+∥Dθ,t∥∥qθ,t∥ + ∥Dm,t∥∥qm,t∥
++ ∥Dv,t∥∥qv,t∥
+)
+.
+(76)
+At a fixed local state, learning-rate scaling reduces the
+update-mediated terms. Moment damping changes persis-
+tent qm, slower v adaptation reduces gradient injection into
+qv, and denominator damping acts on the factors in Dm,t
+and Dv,t. Their combined effect is measured by the in-
+tervention experiments. The validation-loss cost arises be-
+cause the same operations can also reduce useful optimiza-
+tion progress. Hence the theoretically appropriate evalua-
+tion is a stability–optimization Pareto frontier, exactly the
+comparison reported in the control experiment. Table 10
+breaks the response down by perturbation channel. The
+ordering of variants is the same in all three channels, so
+the controller does not act on one state block alone; the
+validation-loss column is the cost side of the frontier.
+K. Full Response and Behavior Summaries
+This section collects the shared-input summaries behind
+Figures 2–5. It is organized by claim rather than by run:
+amplitude and horizon effects, the full response matrix, op-
+timizer and channel comparisons, scale transfer, and repli-
+cation. Repeated conditions are averaged within a check-
+point, and none of the panels adds an independent training
+run.
+K.1. Amplitude and long-horizon response
+Figure 7 reports endpoint separation for weight, first-
+moment, and second-moment perturbations at the selected
+17
+Hidden Sensitivity in LLM Pre-training
+Table 7. Training configurations. Effective batch sizes include gradient accumulation.
+Configuration 60M trajectory OLMo-1B continual pre-training
+Checkpoint / architecture 8 layers, d = 512, 8 heads, MLP 1376 OLMo-2-0425-1B; 16 layers, d = 2048, 16
+heads, MLP 8192
+Implemented parameters 76.8M 1.485B
+Data / context C4 / 256 Dolma v1.6 sample / 1024
+Microbatch ×
+accumulation
+16 × 32 (131,072 tokens/step) 1 × 32 (32,768 tokens/step)
+Steps / warmup 5000 / 1000 2000 / 100
+Peak LR / minimum ratio 8 × 10−4 / 0.1 2 × 10−5 / 0.1
+Adam (β1, β2, ϵ, λw) (0.9, 0.999, 10−8, 0.1) (0.9, 0.95, 10−8, 0.1)
+Precision / optimizer BF16 AMP / AdamW BF16 / bitsandbytes AdamW8bit
+Gradient clipping 1.0 1.0
+Table 8. Controller settings. Rows increase stabilization strength; columns give the activation threshold and update modifications.
+Matched schedules use the tuned setting.
+Variant τ γ cmin γm γv γp ϵ boost cu
+Basic 0.70 1.00 0.50 0.05 0 0 0 0
+Internal-tuned / matched 0.70 0.35 0.80 0.03 3.0 0.20 200 6.0 × 10−4
+Internal 0.60 0.50 0.70 0.08 8.0 0.50 1000 4.2 × 10−4
+Table 9. Experimental coverage. Each row lists a cohort, its perturbation conditions, and its paired continuations.
+System / role Score points Intervention states Channels Amplitudes Horizons Pairs
+60M dense map 10 500–5000 θ, m, v, order 10−6, 10−5, 10−4 200; 500/1000/2000 118
+60M replications 2 × 10 run-specific high/low θ, m, v 10−5 200/1000 16
+OLMo-1B transfer 8 750/1000/1250/2000 θ, m, v, order 10−6, 10−5 200/1000 56
+Stability controls 5 × 10 500–5000 θ, m, v 10−5 200 150
+0.8×-LR AdamW 10 run-specific high/low θ, m, v 10−5 200/1000 8
+SPAM / C-AdamW 2 × 20 run-specific high/low θ, m, v 10−5 200/1000 16
+high- and low-sensitivity checkpoints. Separation orders
+the two checkpoints at every amplitude. Weight and
+first-moment parameter separation changes little across the
+sweep, whereas second-moment parameter separation rises
+from 0.113 at 10−6 to 0.818 at 10−4, while its 200-step up-
+date separation stays nearly flat. The flat update response
+marks saturation, which is why the analysis also measures
+growth during the continuation.
+Figure 8 repeats the sweep across all ten checkpoints, with
+color giving the checkpoint score and rows separating early
+growth from endpoint separation. Pooled across channels,
+growth follows the score more consistently than endpoint
+separation does, and the second-moment column saturates
+at the largest amplitude. We therefore use growth as the pri-
+mary target and treat endpoint separation as a downstream
+readout.
+Figure 9 follows the two selected checkpoints over 200,
+500, 1000, and 2000 steps. The high-checkpoint curves
+stay above the low-checkpoint curves in every channel and
+at every horizon. At 1000 steps, parameter separation
+reaches 0.39–0.40 from the high checkpoint and stays be-
+low 0.015 from the low one. The ordering persists at 2000
+steps, so the contrast is not a transient of the 200-step win-
+dow.
+K.2. Full response matrix
+Figure 10 gives the complete small-model response matrix.
+Panels A–B cover update and parameter separation for the
+three state channels across ten checkpoints and three am-
+plitudes, panel C gives the batch-order response, and panel
+D gives held-out loss differences. The state channels pro-
+duce comparable update separation at 10−5, which means
+a checkpoint’s sensitivity cannot be read from its weights
+alone. Batch-order changes instead hold update separation
+near 1.43 at every checkpoint while state perturbations pro-
+duce loss differences below 0.06 nats. The contrast sepa-
+rates a persistent input-stream effect from a state perturba-
+tion that the training dynamics amplify.
+18
+Hidden Sensitivity in LLM Pre-training
+Table 10. Controller responses by perturbation channel. Lower separation is better.
+Optimizer θ update dist. Adam-m Adam-v Final val loss
+AdamW baseline 0.505 0.507 0.529 3.919
+Sensitivity schedule (basic) 0.443 0.441 0.475 3.934
+Sensitivity schedule (internal-tuned) 0.219 0.213 0.249 4.030
+Sensitivity schedule (internal) 0.128 0.131 0.152 4.143
+Gradient schedule (matched) 0.239 0.239 0.254 4.028
+Update schedule (matched) 0.231 0.240 0.264 4.088
+10−6 10−5 10−4
+perturbation amplitude
+10−2
+10−1
+final parameter separation (200 steps)
+A Parameters θ
+high score
+low score
+10−6 10−5 10−4
+perturbation amplitude
+B Adam first moment
+high score
+low score
+10−6 10−5 10−4
+perturbation amplitude
+C Adam second moment
+high score
+low score
+Sensitive and stable checkpoints respond differently across amplitudes
+Figure 7. Parameter separation at high- and low-score checkpoints. A–C: weight, first-moment, and second-moment perturbations.
+K.3. Optimizer and channel comparisons
+Table 11 compares AdamW, cautious AdamW, and SPAM
+at each optimizer’s own selected high- and low-score
+checkpoints. Gradient norm gives the post-warmup mean
+and 95th percentile, and response averages final update sep-
+aration across the three state channels. All three optimiz-
+ers show a positive high-to-low response ratio, and SPAM
+reaches the lowest validation loss and gradient norm. The
+selected checkpoints differ across optimizers, so the table
+does not isolate the optimizer choice from checkpoint se-
+lection.
+Table 12 repeats the correlation analysis by channel over
+ten checkpoints. Final update separation correlates be-
+tween 0.49 and 0.65 across channels, while the early log
+slope drops from 0.62 for weights to 0.10 for second mo-
+ments: that response reaches the endpoint without propor-
+tional early growth. Batch order shows the weakest associ-
+ation, consistent with an external forcing term.
+K.4. Scale transfer
+Figure 11 gives the channel-level separations and the out-
+put comparisons behind Figure 4C–D. Continuations from
+the two selected checkpoints reproduce the small-model or-
+dering at 1.485B parameters. Panels C–E report the token,
+generation, and benchmark differences at the two selected
+checkpoints. The same loss–output discrepancy appears at
+the larger scale: mean loss differences stay near 10−4 while
+prediction and generation differences remain nonzero.
+Figure 12 pairs the 200- and 1000-step outcome for each
+condition. Several channels contract in parameter and con-
+tinuous logit distance between the two horizons, while top-
+1 disagreement and generation differences remain. The
+two horizons therefore separate transient trajectory growth
+from persistent behavioral difference, as the main text re-
+ports.
+K.5. Replication and behavior summaries
+Figure 13 collects the diagnostic-batch and learning-rate
+controls behind the seed-replication paragraph. The 0.8×-
+learning-rate run keeps a 0.783/0.160 high/low update-
+distance contrast. Repeated tangent seeds change the score
+less than alternative diagnostic batches, so a checkpoint
+value is conditional on the batch used to probe it.
+Figure 14 collects token, generation, and benchmark out-
+comes for the selected checkpoints in both systems, plac-
+ing top-1 disagreement, generation match, and benchmark
+changes against trajectory separation. Token and bench-
+mark changes increase with separation while net accuracy
+moves little relative to the number of changed answers, and
+generation agreement follows the same ordering.
+The response ordering is stable across amplitude, horizon,
+optimizer, and scale; absolute magnitudes depend on the
+condition.
+19
+Hidden Sensitivity in LLM Pre-training
+10−6 10−5 10−4
+requested perturbation amplitude
+500
+1000
+1500
+2000
+2500
+3000
+3500
+4000
+4500
+5000 checkpoint
+0.023 0.024 0.024
+0.058 0.055 0.057
+0.057 0.065 0.060
+0.057 0.048 0.050
+0.041 0.042 0.040
+0.034 0.038 0.033
+0.025 0.022 0.024
+0.013 0.014 0.014
+0.009 0.010 0.008
+0.008 0.008 0.007
+A θ: early log-growth
+10−6 10−5 10−4
+requested perturbation amplitude
+500
+1000
+1500
+2000
+2500
+3000
+3500
+4000
+4500
+5000 checkpoint
+0.063 0.045 0.022
+0.103 0.084 0.062
+0.118 0.090 0.070
+0.109 0.079 0.066
+0.092 0.071 0.051
+0.084 0.069 0.044
+0.079 0.059 0.039
+0.068 0.048 0.027
+0.064 0.043 0.023
+0.062 0.041 0.021
+B Adam-m: early log-growth
+10−6 10−5 10−4
+requested perturbation amplitude
+500
+1000
+1500
+2000
+2500
+3000
+3500
+4000
+4500
+5000 checkpoint
+-0.062 -0.070 -0.086
+-0.009 -0.048 -0.071
+0.023 -0.035 -0.062
+0.023 -0.032 -0.050
+0.029 -0.029 -0.051
+0.034 -0.024 -0.061
+0.032 -0.024 -0.060
+0.018 -0.032 -0.064
+0.016 -0.026 -0.062
+0.014 -0.034 -0.065
+C Adam-v: early log-growth
+10−6 10−5 10−4
+requested perturbation amplitude
+500
+1000
+1500
+2000
+2500
+3000
+3500
+4000
+4500
+5000 checkpoint
+0.44 0.49 0.51
+0.97 0.98 0.99
+1.00 1.00 1.00
+0.97 0.96 0.97
+0.85 0.84 0.84
+0.50 0.53 0.48
+0.26 0.16 0.24
+0.04 0.04 0.04
+0.02 0.02 0.02
+0.02 0.02 0.02
+D θ: 200-step separation
+10−6 10−5 10−4
+requested perturbation amplitude
+500
+1000
+1500
+2000
+2500
+3000
+3500
+4000
+4500
+5000 checkpoint
+0.42 0.50 0.47
+0.98 0.98 0.98
+1.01 1.00 0.99
+0.96 0.95 0.96
+0.83 0.84 0.84
+0.46 0.52 0.48
+0.19 0.19 0.28
+0.04 0.04 0.04
+0.02 0.02 0.02
+0.02 0.02 0.02
+E Adam-m: 200-step separation
+10−6 10−5 10−4
+requested perturbation amplitude
+500
+1000
+1500
+2000
+2500
+3000
+3500
+4000
+4500
+5000 checkpoint
+0.50 0.71 1.04
+0.98 1.01 1.13
+0.99 1.00 1.10
+0.95 0.97 1.07
+0.84 0.84 0.98
+0.44 0.52 0.68
+0.16 0.16 0.37
+0.04 0.04 0.08
+0.02 0.03 0.06
+0.02 0.02 0.06
+F Adam-v: 200-step separation
+−0.10
+−0.05
+0.00
+0.05
+0.10
+0.0
+0.2
+0.4
+0.6
+0.8
+1.0
+−0.10
+−0.05
+0.00
+0.05
+0.10
+0.0
+0.2
+0.4
+0.6
+0.8
+1.0
+−0.10
+−0.05
+0.00
+0.05
+0.10
+0.0
+0.2
+0.4
+0.6
+0.8
+1.0
+Complete checkpoint x amplitude map: local growth, threshold transitions, and saturation
+Figure 8. Full amplitude response. Color denotes checkpoint score; rows show early growth and endpoint separation.
+Table 11. Optimizer comparison. Gradient norm reports the post-warmup mean and 95th percentile; response compares high- and
+low-score launches for each optimizer.
+Optimizer Val. loss Grad. norm Score mean [range] Response high / low
+AdamW 3.919 0.287 / 0.373 0.620 [0.163, 1.116] 0.962 / 0.040
+C-AdamW 3.932 0.313 / 0.417 1.177 [0.596, 1.524] 1.190 / 0.088
+SPAM 3.884 0.187 / 0.269 0.236 [0.024, 0.839] 1.045 / 0.594
+Table 12. Checkpoint-level Pearson correlations by perturbation channel.
+Perturbation Final update Log-update slope Early log slope
+θ 0.652 0.719 0.624
+Adam-m 0.652 0.721 0.469
+Adam-v 0.615 0.424 0.095
+Batch order 0.488 0.173 -0.143
+L. Muon/AdamW Hybrid Pilot
+The pilot tests whether the separation–behavior gap de-
+pends on AdamW’s second-moment preconditioner; Fig-
+ure 15 summarizes the averaged trend and Tables 13–15
+list every condition and the finite-difference check.
+The pilot trains OLMo-1B (1.485B parameters) for 2000
+steps with Muon on the two-dimensional hidden matri-
+ces (momentum 0.95, Nesterov, five Newton–Schulz steps,
+AdamW-matched learning rate) and AdamW on the em-
+beddings, LM head, and vector parameters. Optimizer
+states are stored in FP32 and passes run under BF16 au-
+tocast, so a relative perturbation of 10−6 survives the up-
+date. Each response loads the same checkpoint in two
+branches, perturbs the selected state, and advances 200
+steps on shared batches under the global schedule. Out-
+puts are measured on four fixed validation batches (4096
+positions), 32 prompts of 64 greedy tokens, and 64 ques-
+tions each from PIQA, HellaSwag, and ARC-Easy. The
+pilot contains 33 responses, six diagnostics, and a zero-
+20
+Hidden Sensitivity in LLM Pre-training
+10
+−2
+10
+−1
+10
+0update distance
+A
+ θ
+10
+−3
+10
+−2
+10
+−1
+10
+0B
+ Adam-m
+10
+−1
+10
+0C
+ Adam-v
+10
+−4
+10
+−3
+10
+−2
+10
+−1parameter
+ distanceD
+0
+10
+−4
+10
+−3
+10
+−2
+10
+−1E
+10
+−3
+10
+−2
+10
+−1F
+0
+250 500 750 1000 1250 1500 1750 2000 steps after
+ perturbation
+10
+−1
+10
+0gradient distance
+G
+0
+250 500 750 1000 1250 1500 1750 2000 steps after
+ perturbation
+0
+10
+−4
+10
+−3
+10
+−2
+10
+−1
+10
+0H
+0
+250 500 750 1000 1250 1500 1750 2000 steps after
+ perturbation
+0
+10
+−4
+10
+−3
+10
+−2
+10
+−1
+10
+0I
+Same perturbation pr
+otocol, different intervention state: persistent high/low separation500-step run
+1000-step run 2000-step run high score: step 2000 low score: step 4000
+Figure 9. Long-horizon responses by state channel for high- and low-score launches.
+perturbation control that returns identical branches.
+Table 13 shows that parameter separation contracts sixfold
+between steps 250 and 2000, symmetric KL grows by 1.6,
+and generation agreement drops from 59.4% to 39.6% (Fig-
+ure 15); top-1 disagreement stays between 1.1% and 1.6%,
+so the token-level measurement saturates before generation
+does. Across the nine matched amplitudes, the median
+momentum-to-weight ratio is 0.97 for update separation,
+0.93 for parameter separation, and 0.97 for top-1 disagree-
+ment; parameter ratios span 0.20 to 1.05.
+Table 14 collects the layer, optimizer-state, and data-stream
+conditions. Layer scope matters little: at step 1000 the six
+groups vary by less than a factor of 1.3 in parameter sepa-
+ration, with no depth ordering. The second moment raises
+parameter separation from 4.1 × 10−4 to 1.8 × 10−3 be-
+tween ϵ = 10−6 and 10−4, while the first moment stays
+near 1.1×10−4, the same asymmetry as in the small-model
+and OLMo runs. The data-stream change keeps update sep-
+aration near 1.39 at every checkpoint while parameter sep-
+aration falls from 6.2 × 10−3 to 6.8 × 10−4 and token dis-
+agreement from 13.3% to 3.0%. Answer flips per condition
+are 0–4 of 192 (state) and 3–7 (data stream); no condition
+moves net accuracy by more than 4 of 192.
+Table 15 reports the three-step finite-difference growth
+g3 = 1 3 log(N3/N0): values lie between 3.36 and 3.73
+per step, and the two directions at step 1000 differ by
+0.25, comparable to the spread across checkpoints. The
+Muon/AdamW state therefore amplifies a local perturba-
+tion within a few steps.
+21
+Hidden Sensitivity in LLM Pre-training
+θ
+1e-6
+θ
+1e-5
+θ
+1e-4
+Adam-m
+1e-6
+Adam-m
+1e-5
+Adam-m
+1e-4
+Adam-v
+1e-6
+Adam-v
+1e-5
+Adam-v
+1e-4
+perturbation channel and requested amplitude
+500
+1000
+1500
+2000
+2500
+3000
+3500
+4000
+4500
+5000 intervention checkpoint
+A All 90 continuous-state runs: update separation
+θ
+1e-6
+θ
+1e-5
+θ
+1e-4
+Adam-m
+1e-6
+Adam-m
+1e-5
+Adam-m
+1e-4
+Adam-v
+1e-6
+Adam-v
+1e-5
+Adam-v
+1e-4
+perturbation channel and requested amplitude
+500
+1000
+1500
+2000
+2500
+3000
+3500
+4000
+4500
+5000 intervention checkpoint
+B The same runs in parameter space
+1000 2000 3000 4000 5000
+checkpoint
+1.34
+1.36
+1.38
+1.40
+1.42
+1.44
+1.46gradient/update proxy distance
+C Exogenous batch-order response
+√2 (directional decorrelation)
+1000 2000 3000 4000 5000
+checkpoint
+10−3
+10−2
+10−1
+median max. loss difference
+D
+Loss is a lower-dynamic-range projection
+θ
+Adam-m
+Adam-v
+batch order
+0.0
+0.2
+0.4
+0.6
+0.8
+1.0
+final update distance
+0.0
+0.1
+0.2
+0.3
+0.4
+final parameter distance
+Figure 10. Full small-model response matrix. A–B: state-perturbation responses; C: batch-order responses; D: loss differences.
+Table 13. All 18 all-model Muon/AdamW conditions after 200 continuation steps. Top-1 and generation match are percentages over
+4096 positions and 32 prompts; flips count changed answers per condition over the same 192 benchmark questions.
+ID Step Channel ϵ Update sep. Parameter sep. sKL Top-1 Gen. match Flips
+M04 250 weights 10−6 0.070 2.29 × 10−4 6.62 × 10−4 1.20% 56.2% 0
+M05 250 weights 10−5 0.062 2.08 × 10−4 6.37 × 10−4 1.44% 65.6% 0
+M06 250 weights 10−4 0.064 2.38 × 10−4 6.65 × 10−4 1.22% 65.6% 1
+M07 250 Muon mom. 10−6 0.067 2.32 × 10−4 6.67 × 10−4 1.12% 65.6% 0
+M08 250 Muon mom. 10−5 0.063 2.19 × 10−4 6.57 × 10−4 1.39% 53.1% 1
+M09 250 Muon mom. 10−4 0.066 2.19 × 10−4 6.34 × 10−4 1.17% 50.0% 0
+M13 1000 weights 10−6 0.068 1.10 × 10−4 9.51 × 10−4 1.56% 59.4% 2
+M14 1000 weights 10−5 0.061 1.28 × 10−4 9.34 × 10−4 1.54% 68.8% 3
+M15 1000 weights 10−4 0.062 1.54 × 10−4 9.53 × 10−4 1.64% 56.2% 3
+M16 1000 Muon mom. 10−6 0.062 1.08 × 10−4 9.44 × 10−4 1.51% 56.2% 1
+M17 1000 Muon mom. 10−5 0.069 1.16 × 10−4 9.48 × 10−4 1.59% 56.2% 2
+M18 1000 Muon mom. 10−4 0.066 1.08 × 10−4 9.28 × 10−4 1.51% 53.1% 1
+M22 2000 weights 10−6 0.076 2.50 × 10−5 1.03 × 10−3 1.32% 37.5% 2
+M23 2000 weights 10−5 0.086 2.30 × 10−5 1.01 × 10−3 1.10% 46.9% 2
+M24 2000 weights 10−4 0.068 1.02 × 10−4 1.04 × 10−3 1.39% 46.9% 2
+M25 2000 Muon mom. 10−6 0.058 2.33 × 10−5 1.04 × 10−3 1.34% 34.4% 2
+M26 2000 Muon mom. 10−5 0.063 2.16 × 10−5 1.02 × 10−3 1.32% 43.8% 2
+M27 2000 Muon mom. 10−4 0.062 2.09 × 10−5 1.06 × 10−3 1.27% 28.1% 4
+22
+Hidden Sensitivity in LLM Pre-training
+800 1000 1200 1400 1600 1800 2000
+intervention checkpoint
+10−1
+100
+200-step gradient/update proxy
+A 28 short trajectories (all conditions)
+θ
+Adam-m
+Adam-v
+batch order
+800 1000 1200 1400 1600 1800 2000
+intervention checkpoint
+10−5
+10−4
+10−3
+1000-step parameter distance
+B 28 long trajectories (all conditions)
+θ
+Adam-m
+Adam-v
+batch order
+loss diff. sym. KL top-1 disagree
+10−5
+10−4
+10−3
+10−2
+value over 28 behavior pairs
+C Loss remains the smallest behavioral projection
+22 24 26 28 30 32
+mean first divergence token
+0.0
+0.1
+0.2
+0.3
+0.4
+0.5
+0.6fraction of prompts not exact-match
+D Generation divergence across all 28 pairs
+PIQA HellaSwag ARC-Easy
+0.000
+0.005
+0.010
+0.015
+0.020
+0.025
+0.030prediction disagreement
+E Accuracy is stable, choices still churn
+0.020
+0.022
+0.024
+0.026
+0.028
+0.030
+0.032
+0.034
+top-1 disagreement
+OLMo-1B continual pre-training: trajectory and output response
+Figure 11. OLMo-1B sensitivity. A–B: trajectory separation; C–E: output comparisons.
+800 1000 1200 1400 1600 1800 2000
+intervention checkpoint
+10−5
+10−4
+median parameter distance
+A All 56 paired trajectories
+short (200)
+long (1000)
+theta Adam-m Adam-v order
+10−1
+100
+median gradient/update proxy
+B Optimizer/gradient separation
+short (200)
+long (1000)
+loss diff. sym. KL top-1 disagree
+10−3
+10−2
+median over 28 pairs
+C Behavior remains visible at 1000 steps
+short (200)
+long (1000)
+10−36 × 10−4 2 × 10−3 3 × 10−3
+symmetric logits KL
+0.020
+0.025
+0.030
+0.035
+0.040
+0.045top-1 disagreement
+D Every token-behavior pair
+short (200)
+long (1000)
+PIQA HellaSwag ARC-Easy
+0.000
+0.002
+0.004
+0.006
+0.008
+0.010
+0.012
+0.014mean prediction disagreement
+E Choice churn without large accuracy shifts
+short (200)
+long (1000)
+OLMo-1B: divergence persists from 200 to 1000 continuation steps across observables
+Figure 12. OLMo-1B horizon comparison. Panels pair 200- and 1000-step outcomes.
+23
+Hidden Sensitivity in LLM Pre-training
+2000 4000
+checkpoint
+0.2
+0.4
+0.6
+0.8
+1.0
+1.2score (mean ± SD over 3 tangents)
+A Tangent-stable, batch-conditional diagnostic
+batch seed 3101
+batch seed 3102
+batch seed 3103
+1000 2000 3000 4000 5000
+checkpoint
+0.2
+0.4
+0.6
+0.8
+1.0normalized Adam-state score
+B Lower LR changes scale, not heterogeneity
+standard LR
+0.8x LR
+0.8x LR seed 2 seed 3
+10−1
+100
+median final update distance
+C Matched 200-step response
+run-specific high
+run-specific low
+10−3 10−2 10−1
+symmetric logits KL
+0.00
+0.05
+0.10
+0.15
+0.20
+0.25
+0.30top-1 disagreement
+D 1000-step functional separation
+seed 2
+seed 3
+0.8x LR
+0.8x LR seed 2 seed 3
+100
+101
+high / low update-distance ratio
+E High/low contrast survives controls
+Replication and controls: sensitivity is reproducible but conditional on the realized local dynamics
+Figure 13. Replication and diagnostic controls. Panels compare diagnostic batches, learning rate, and continuation behavior.
+0.00 0.02 0.04 0.06 0.08 0.10 0.12 0.14
+held-out loss difference
+0.0
+0.1
+0.2
+0.3
+0.4
+0.5top-1 disagreement
+A 60M token behavior: all 88 rows
+0 10 20 30 40 50 60
+first divergence token
+0.0
+0.2
+0.4
+0.6
+0.8semantic proxy distance
+B 60M generation: all 118 rows
+θ
+Adam-m
+Adam-v
+0.0 0.1 0.2 0.3 0.4
+prediction disagreement
+0.00
+0.02
+0.04
+0.06
+0.08absolute accuracy difference
+C 60M benchmark: all 354 task rows
+arc_easy
+hellaswag
+piqa
+0.000000.000250.000500.000750.001000.001250.00150
+held-out loss difference
+0.0200
+0.0225
+0.0250
+0.0275
+0.0300
+0.0325
+0.0350top-1 disagreement
+D OLMo token behavior: all 28 pairs
+22 24 26 28 30 32
+first divergence token
+0.0
+0.1
+0.2
+0.3
+0.4
+0.5
+0.6non-exact-match prompt fraction
+E OLMo generation outcomes
+0.000 0.005 0.010 0.015 0.020 0.025 0.030
+prediction disagreement
+0.000
+0.002
+0.004
+0.006
+0.008
+0.010
+0.012
+0.014absolute accuracy difference
+F OLMo benchmark: all 84 task rows
+arc_easy
+hellaswag
+piqa
+500
+1000
+1500
+2000
+2500
+3000
+3500
+4000
+4500
+5000
+source checkpoint
+800
+1000
+1200
+1400
+1600
+1800
+2000
+source checkpoint
+0.020
+0.022
+0.024
+0.026
+0.028
+0.030
+0.032
+0.034
+top-1 disagreement
+Complete behavior atlas: every available token, generation, and benchmark evaluation
+Figure 14. Behavior across models. A–C: small-model token, generation, and benchmark outcomes; D–F: OLMo-1B.
+24
+Hidden Sensitivity in LLM Pre-training
+250 1000 2000
+Checkpoint step
+10−4
+2 × 10−5
+3 × 10−5
+4 × 10−5
+6 × 10−5
+2 × 10−4
+Relative parameter distance
+A Parameter separation
+weights θ
+Muon momentum
+250 1000 2000
+Checkpoint step
+10−3
+7 × 10−4
+8 × 10−4
+9 × 10−4
+Symmetric logits KL
+B Logit divergence
+250 1000 2000
+Checkpoint step
+30
+40
+50
+60
+70
+80
+Generation exact match (%)
+total answer flips
+2 / 12 / 14  (6 × 192)
+C Generation agreement
+Figure 15. Muon/AdamW hybrid response. A: relative parameter separation; B: symmetric logits KL; C: generation exact match, with
+the total number of changed benchmark answers across six conditions above each checkpoint (192 questions per condition). Lines
+average six conditions per checkpoint; open circles mark individual conditions.
+Table 14. Layer, optimizer-state, and data-stream conditions after 200 continuation steps.
+ID Step Channel Scope ϵ Update sep. Parameter sep. sKL Top-1 Gen. match
+M29 1000 weights shallow 10−5 0.070 1.43 × 10−4 9.71 × 10−4 1.73% 50.0%
+M30 1000 weights middle 10−5 0.084 1.09 × 10−4 9.27 × 10−4 1.46% 59.4%
+M31 1000 weights deep 10−5 0.067 1.24 × 10−4 9.54 × 10−4 1.54% 53.1%
+M32 1000 Muon mom. shallow 10−5 0.069 1.12 × 10−4 9.32 × 10−4 1.59% 62.5%
+M33 1000 Muon mom. middle 10−5 0.062 1.09 × 10−4 9.16 × 10−4 1.37% 50.0%
+M34 1000 Muon mom. deep 10−5 0.062 1.10 × 10−4 9.20 × 10−4 1.56% 68.8%
+M35 1000 Adam-m all 10−6 0.064 1.07 × 10−4 9.20 × 10−4 1.61% 59.4%
+M36 1000 Adam-m all 10−5 0.070 1.19 × 10−4 9.57 × 10−4 1.59% 59.4%
+M37 1000 Adam-m all 10−4 0.068 1.16 × 10−4 9.49 × 10−4 1.49% 75.0%
+M38 1000 Adam-v all 10−6 0.064 4.14 × 10−4 9.44 × 10−4 1.83% 56.2%
+M39 1000 Adam-v all 10−5 0.071 7.06 × 10−4 9.47 × 10−4 1.71% 43.8%
+M40 1000 Adam-v all 10−4 0.077 1.78 × 10−3 1.11 × 10−3 1.86% 53.1%
+M10 250 data stream all – 1.391 6.24 × 10−3 4.88 × 10−2 13.26% 3.1%
+M19 1000 data stream all – 1.397 3.37 × 10−3 2.24 × 10−2 8.69% 3.1%
+M28 2000 data stream all – 1.396 6.77 × 10−4 3.71 × 10−3 2.98% 12.5%
+Table 15. Three-step finite-difference state growth for weight perturbations at ϵ = 10−6.
+ID Step Direction N0 N3 g3
+M02 250 9101 1.00 × 10−6 0.0262 3.391
+M03 250 9102 1.00 × 10−6 0.0242 3.364
+M11 1000 9101 1.00 × 10−6 0.0715 3.726
+M12 1000 9102 1.00 × 10−6 0.0339 3.477
+M20 2000 9101 1.00 × 10−6 0.0265 3.395
+M21 2000 9102 1.00 × 10−6 0.0264 3.393
+25

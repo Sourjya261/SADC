@@ -1,0 +1,10 @@
+{"run_id": "parent_002_seed22_s50_a5em02_reset", "step": 2050, "train_loss": 1.647556757689017e-07, "train_acc": 1.0, "val_loss": 4.142181069255457e-07, "val_acc": 1.0, "param_norm": 26.0335843369265}
+{"run_id": "parent_002_seed22_s50_a5em02_reset", "step": 4050, "train_loss": 1.6068733543761482e-07, "train_acc": 1.0, "val_loss": 3.910946588803199e-07, "val_acc": 1.0, "param_norm": 25.665724557621974}
+{"run_id": "parent_002_seed22_s50_a5em02_reset", "step": 6050, "train_loss": 1.5670481445795303e-07, "train_acc": 1.0, "val_loss": 3.77826523845215e-07, "val_acc": 1.0, "param_norm": 25.530233037142043}
+{"run_id": "parent_002_seed22_s50_a5em02_reset", "step": 8050, "train_loss": 1.3236325457910425e-07, "train_acc": 1.0, "val_loss": 1.9856858557432133e-07, "val_acc": 1.0, "param_norm": 24.03455284704403}
+{"run_id": "parent_002_seed22_s50_a5em02_reset", "step": 10050, "train_loss": 1.312707098577448e-07, "train_acc": 1.0, "val_loss": 1.9187773148132692e-07, "val_acc": 1.0, "param_norm": 23.975458451325572}
+{"run_id": "parent_002_seed22_s50_a5em02_reset", "step": 12050, "train_loss": 1.3081869099096366e-07, "train_acc": 1.0, "val_loss": 1.901698425399445e-07, "val_acc": 1.0, "param_norm": 23.95384576331907}
+{"run_id": "parent_002_seed22_s50_a5em02_reset", "step": 14050, "train_loss": 1.3056178715942224e-07, "train_acc": 1.0, "val_loss": 1.89463960964531e-07, "val_acc": 1.0, "param_norm": 23.941965186892567}
+{"run_id": "parent_002_seed22_s50_a5em02_reset", "step": 16050, "train_loss": 1.3037259805059875e-07, "train_acc": 1.0, "val_loss": 1.8920235334007884e-07, "val_acc": 1.0, "param_norm": 23.934746850704446}
+{"run_id": "parent_002_seed22_s50_a5em02_reset", "step": 18050, "train_loss": 1.302094290167588e-07, "train_acc": 1.0, "val_loss": 1.8896592735018203e-07, "val_acc": 1.0, "param_norm": 23.92998765228048}
+{"run_id": "parent_002_seed22_s50_a5em02_reset", "step": 20000, "train_loss": 1.3005204380078794e-07, "train_acc": 1.0, "val_loss": 1.8880723473557737e-07, "val_acc": 1.0, "param_norm": 23.926845035103625}

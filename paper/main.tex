@@ -1,0 +1,358 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathreplacing}
+
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, citecolor=blue!60!black, urlcolor=blue!60!black}
+
+\newcommand{\Sfunc}{S_{\mathrm{func}}}
+\newcommand{\sd}{\texttt{subspace\_dist}}
+
+\title{Same Answers, Different Circuits:\\When Training Noise Decides Which Fourier Circuit a Transformer Learns}
+\author{Sourjya Mukherjee\\\texttt{sourjyamukherjee261@gmail.com}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Validation accuracy tells us \emph{whether} a network solves a task, not \emph{which internal circuit} it uses or \emph{when} that circuit is decided. We study this question in one-layer ReLU Transformers trained on modular addition $(a+b) \bmod p$, where the learned algorithm is a known set of Fourier frequencies. We fork 40 independent training runs ($p=59$) at steps $t \in \{25, 50, 75, 100\}$, apply small Gaussian weight perturbations, and continue training on identical batches. All 320 branches reach 100\% validation accuracy and agree with their unperturbed control on every input. Yet perturbations inside a narrow window permanently change which Fourier frequencies carry the computation. Large embedding-subspace jumps fall from 28.7\% of branches at step 25 to 3.8\% at step 100, a window that coincides with the network fitting its training set and closes well before generalization. After weight-decay cleanup ($K=5{,}000$ updates), 75\% of jumps persist, and single-frequency ablations show a causal double dissociation in all 6 distinct frequency swaps. The window reflects competition among early candidate frequencies. The final frequency set is already over-represented in the spectrum at initialization (top-$|K|$ overlap $0.37$ vs.\ $0.10$ expected by chance), and perturbed branches mostly promote runner-up frequencies that are already strong at the fork. Under minibatch training, changing only the order of future batches, with no weight noise, redirects the circuit in 8/12 parents at step 25 and in 5/12 at step 100. Matched optimizer-state controls show that during circuit formation Adam's second-moment history $v_t$ carries trajectory-specific information: transplanting another run's moments, at a normal update size, redirects the circuit more than resetting them, while zeroing momentum alone has no effect. Which runs remain redirectable is predicted by spectral concentration and, about equally, by learning speed. The window replicates at $p=53$.
+\end{abstract}
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+\paragraph{Motivation.}
+Two networks trained on the same task can reach identical accuracy, and even identical predictions on every input, while computing the answer in different ways. This matters wherever we care about \emph{how} a model works rather than only \emph{what} it outputs:
+\begin{itemize}
+  \item mechanistic interpretability, where a circuit found in one run is assumed to describe other runs;
+  \item reproducibility, where retraining with the same recipe is assumed to give the same model;
+  \item model merging and ensembling, which depend on whether runs share internal structure.
+\end{itemize}
+Final accuracy cannot tell these situations apart. We need to know \emph{when} during training the internal circuit is decided, and \emph{what kinds of noise} can still change it.
+
+\paragraph{Why modular addition.}
+Modular addition $(a+b) \bmod p$ in a one-layer Transformer is a rare setting where the learned algorithm is known exactly \citep{nanda2023progress,zhong2023clock}. The network embeds each token as cosines and sines of a few \emph{key frequencies} $k \in \{1,\dots,(p-1)/2\}$ and combines them using trigonometric identities. Different runs choose different key-frequency sets, and each choice solves the task perfectly. A ``circuit'' is therefore a concrete, discrete object: a set of frequencies whose causal role can be checked by removing them. The task is also small enough to fork dozens of runs with exact state restoration on a laptop.
+
+\paragraph{Objective and research questions.}
+Our objective is to locate, in a single training trajectory, the period during which the eventual circuit can still be redirected, and to characterize what redirects it. We ask four questions:
+\begin{enumerate}
+  \item \textbf{When} can a perturbation change the final circuit, and is that before or after generalization? (\S\ref{sec:window})
+  \item \textbf{Is the change real?} Does it alter which frequencies are causally used, rather than only diagnostic summaries? (\S\ref{sec:window})
+  \item \textbf{Why} are some runs and some frequencies susceptible? (\S\ref{sec:competition}, \S\ref{sec:predict})
+  \item \textbf{Which realistic sources of noise} can redirect the circuit: minibatch order, optimizer state, a different modulus? (\S\ref{sec:general}, \S\ref{sec:optimizer})
+\end{enumerate}
+
+\paragraph{The story in one figure.}
+Figure~\ref{fig:hero} shows the phenomenon for one parent run. At step 25 the network has 0\% validation accuracy, and frequencies 11 and 19 have similar small power (A). Left alone, the run grows frequency 11 and suppresses 19 (B). After a 5\% weight perturbation, the same run grows 19 and suppresses 11 (C). Both runs end at 100\% validation accuracy and give identical predictions on all $59^2$ inputs. Yet removing frequency 19 costs the perturbed run 58\% accuracy and the control almost nothing (D). The rest of the paper asks how general this is, when it stops being possible, and what drives it.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/story_fig1_one_case.png}
+\caption{\textbf{Same answers, different circuits: one example.} Parent seed313, forked at step 25. \textbf{(A)} Embedding Fourier spectrum at the shared checkpoint; the highlighted frequencies are those that differ between the two outcomes. \textbf{(B, C)} Power of four frequencies over the next 5,000 steps in the unperturbed control and in a branch with $\alpha=0.05$ weight noise, trained on identical batches. The grey band marks when validation accuracy reaches 100\%. The competition between frequencies 11 and 19 is resolved in opposite directions, and only after generalization. \textbf{(D)} Accuracy drop on the full input grid when one frequency is projected out of the embedding. Each run depends on the frequency it kept.}
+\label{fig:hero}
+\end{figure}
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item \textbf{A narrow selection window.} Across 40 parents, weight perturbations redirect the circuit in 28.7\% of branches at step 25 and 3.8\% at step 100 (Figure~\ref{fig:window}). The window coincides with fitting the training set (mean train accuracy rises from 5\% to 99.8\% over these steps) and closes well before 100\% validation accuracy (steps 400--500). Predictions remain identical throughout.
+  \item \textbf{Causally verified, persistent swaps.} 75\% of jumps survive weight-decay cleanup. In all 6 distinct clean swaps, removing the branch-only frequency breaks only the branch and removing the control-only frequency breaks only the control.
+  \item \textbf{Early frequency competition.} The eventual frequency set is already favoured at initialization, and perturbations mostly promote runner-up frequencies (Figure~\ref{fig:competition}). This is consistent with, but does not directly test, the ``lottery ticket'' conjecture of \citet{zhong2023clock}.
+  \item \textbf{Realistic noise is enough.} Under minibatch training, a different batch order alone redirects the circuit, and keeps doing so after weight kicks stop working (Figure~\ref{fig:general}). The second-moment history of Adam also carries circuit-relevant information during formation (Figure~\ref{fig:optimizer}).
+  \item \textbf{Honest limits on prediction and amplitude.} Spectral concentration predicts which runs are redirectable, but we cannot separate it from learning speed. Switching probability rises gradually with perturbation amplitude rather than at a sharp threshold (Figure~\ref{fig:pred}).
+\end{itemize}
+
+%=====================================================================
+\section{Related Work and Open Gaps}
+%=====================================================================
+\paragraph{Fourier circuits in modular addition.}
+\citet{nanda2023progress} reverse-engineered the Fourier circuit and described memorization, circuit-formation, and cleanup phases of grokking. \citet{zhong2023clock} showed that architecture and initialization lead to distinct ``Clock'' and ``Pizza'' algorithms. They also conjectured that several frequency ``lottery tickets'' present at initialization compete early, before weight decay prunes the losers. \citet{moisescupareja2026geometry} argue that Clock and Pizza share the same representation manifold, and \citet{sager2026steered} find that different learning rules recover the same Fourier algorithm with circuits of different sizes. All of these compare \emph{end states} across runs. \textbf{Gap 1:} none follows a single trajectory to ask when \emph{which frequencies} survive is decided, or tests causally that a controlled perturbation changes it.
+
+\paragraph{Trajectory stability and critical periods.}
+Our forking protocol is a mechanistic analogue of the instability analysis of \citet{frankle2020linear}. They forked training at step $k$ under different SGD noise and found that networks become linearly mode-connected early in training. Related work identifies early critical learning periods \citep{achille2019critical} and rapid early change in the neural tangent kernel \citep{fort2020deep}. \citet{altintas2025butterfly} show that early perturbations cause larger divergence in weights, loss barriers, and representations than late ones. \citet{krauss2026traces} show that networks can recover the same function without returning to the original weight trajectory. \citet{howe2026prior} find an early window in which priors accelerate grokking. These studies measure stability in loss, weight, or representation space. \textbf{Gap 2:} none asks when the \emph{causally identified circuit} stops being redirectable while predictions are held fixed.
+
+\paragraph{Direction transfer and optimizer state.}
+Closest to our work, \citet{khanh2026chimera} build cross-trajectory chimeras on $p=59$. Implanting a donor's weight \emph{direction} transfers its Fourier identity, whereas an angle-matched random direction does not. Transplanting Adam moments does not change this. \citet{liu2026hidden} model AdamW pre-training over the joint state $(\theta, m, v)$ and show that moment perturbations change LLM predictions while validation loss stays smooth. \textbf{Gap 3:} it is unknown when \emph{undirected} perturbations within one trajectory can flip the circuit, and whether optimizer history (as opposed to weights) carries circuit identity during formation.
+
+%=====================================================================
+\section{Experimental Setup}
+%=====================================================================
+\subsection{Task, model, and training}
+We study $f(a,b) = (a+b) \bmod p$ for $p=59$ ($3{,}481$ input pairs) and $p=53$ ($2{,}809$ pairs), with a fixed 80/20 train/validation split (\texttt{split\_seed=0}). Following \citet{zhong2023clock}, we use a one-layer ReLU Transformer (\texttt{d\_model=128}, 4 heads of size 32, \texttt{attn\_coeff=0.70}). We train with AdamW (learning rate $10^{-3}$, $\beta=(0.9, 0.98)$, weight decay 2.0, 10-step linear warmup) and float64 cross-entropy. Training is full-batch except in \S\ref{sec:general}. Averaged over the 40 main parents, train accuracy is 5\% at step 25, 22\% at step 50, 70\% at step 75, and 99.8\% at step 100. Validation accuracy is 0\%, 0\%, 3\%, and 66\% at those steps, and reaches 100\% by steps 400--500.
+
+\subsection{Controlled forking}
+At fork step $t$ we restore the exact weights $\theta_t$, Adam moments $(m_t, v_t)$, scheduler, and random-number state. We then continue two runs on identical future batches for $K$ updates (Figure~\ref{fig:protocol}):
+\begin{itemize}
+  \item the \emph{control}, with no perturbation;
+  \item the \emph{branch}, with Gaussian noise added to each parameter tensor and scaled to relative norm $\alpha$ (``equal-per-tensor''). We use $\alpha = 0.05$ unless stated.
+\end{itemize}
+An unperturbed fork reproduces the parent's weights to within \texttt{atol=1e-7}, so any difference between control and branch comes from the perturbation alone. We use $K=2{,}000$ for the main sweep and $K=5{,}000$ elsewhere. Because unperturbed runs finish pruning auxiliary frequencies between steps 500 and 5,000, only $K=5{,}000$ reliably shows the post-cleanup circuit.
+
+\begin{figure}[t]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=3pt, minimum height=0.82cm, minimum width=2.2cm, align=center, font=\small},
+  arrow/.style={-{Stealth[length=2.2mm]}, thick}]
+  \node[box, fill=gray!10] (init) at (0, 0) {Parent init\\step $0$};
+  \node[box, fill=blue!8] (ckpt) at (3.4, 0) {Checkpoint $t$\\($\theta_t, m_t, v_t$, RNG)};
+  \node[box, fill=green!8] (parent_end) at (9.4, 1.25) {Control\\step $t+K$};
+  \node[box, fill=red!8] (branch_end) at (9.4, -1.25) {Branch\\step $t+K$};
+  \node[box, fill=yellow!12, minimum width=3.1cm] (eval) at (14.0, 0) {Compare:\\predictions ($\Sfunc$),\\subspace, frequencies,\\causal ablation};
+  \draw[arrow] (init) -- (ckpt);
+  \draw[arrow] (ckpt.north east) -- node[pos=0.45, above=5pt, font=\footnotesize] {no perturbation} (parent_end.west);
+  \draw[arrow] (ckpt.south east) -- node[pos=0.38, below=9pt, xshift=-10pt, align=center, font=\footnotesize] {weight noise, batch order,\\or Adam state} (branch_end.west);
+  \draw[arrow, dashed] (parent_end.east) -- (eval.north west);
+  \draw[arrow, dashed] (branch_end.east) -- (eval.south west);
+\end{tikzpicture}}
+\caption{\textbf{Controlled forking.} Both runs resume from the exact checkpoint state and, unless the intervention is batch order itself, see identical future batches. The only difference between them is the intervention applied at step $t$.}
+\label{fig:protocol}
+\end{figure}
+
+\subsection{What we measure}
+We compare each branch with its control along three axes.
+\begin{enumerate}
+  \item \textbf{Function.} Validation accuracy, and prediction agreement $\Sfunc$: the fraction of all $p^2$ inputs on which the two runs predict the same answer. We also report the mean $L_2$ distance between logits.
+  \item \textbf{Representation.} $\sd = 1 - \frac{1}{8}\sum_{k=1}^{8}\cos\theta_k$, where $\theta_k$ are the principal angles between the top-8 singular subspaces of the centered token embeddings $W_E$. Each Fourier frequency occupies a 2-dimensional (cos, sin) plane, so swapping one frequency within an 8-dimensional subspace gives $\sd \approx 2/8 = 0.25$. We call $\sd > 0.10$ a \emph{jump}.
+  \item \textbf{Circuit identity.} The \emph{key frequencies} of a run are those whose power in the discrete Fourier transform of $W_E$ (along the token axis) is at least 25\% of the maximum. We compare branch and control by Jaccard similarity $J$. Because this threshold is heuristic, we verify causality directly: we project one frequency's (cos, sin) pair out of $W_E$ and measure the accuracy drop on all $p^2$ inputs.
+\end{enumerate}
+Rates are reported with 95\% confidence intervals from a bootstrap over parents, since branches from the same parent are not independent. Table~\ref{tab:cohorts} lists all cohorts.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Experimental cohorts.} All weight perturbations are equal-per-tensor. Seeds of each cohort are disjoint.}
+\label{tab:cohorts}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+Cohort (section) & Setting & Parents & Fork steps & $K$ & Branches \\
+\midrule
+Early-window sweep (\S\ref{sec:window}) & $p=59$, full-batch, $\alpha=0.05$ & 40 (seeds 301--340) & 25, 50, 75, 100 & 2,000 & 320 \\
+Persistence rerun (\S\ref{sec:window}) & selected switching pairs & 24 & 25--100 & 5,000 & 88 \\
+Causal ablation (\S\ref{sec:window}) & persistent changes & 16 cases & 25--100 & 5,000 & 56 ablations \\
+Dose--response (\S\ref{sec:predict}) & 10 selected + 10 unselected parents & 20 & 25 & 5,000 & 60 + 60 \\
+Minibatch (\S\ref{sec:general}) & batch 512; weight noise or reshuffle & 12 (seeds 501--512) & 25, 50, 100 & 5,000 & 108 \\
+Second prime (\S\ref{sec:general}) & $p=53$, full-batch, $\alpha=0.05$ & 12 (seeds 401--412) & 25, 50, 100 & 5,000 & 72 \\
+Adam factorial (\S\ref{sec:optimizer}) & weight noise $\times$ moment reset & 5 (seeds 101--105) & 50, 150, 500, 5000 & 5,000 & 280 \\
+Matched Adam controls (\S\ref{sec:optimizer}) & 4 optimizer-state conditions, $\alpha=0$ & 5 (seeds 101--105) & 150, 500 & 5,000 & 50 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+%=====================================================================
+\section{Results}
+%=====================================================================
+\subsection{A narrow window in which the circuit can be redirected}
+\label{sec:window}
+\paragraph{Predictions never change; circuits do.}
+All 320 branches of the 40-parent sweep reach 100\% validation accuracy and $\Sfunc = 1.0000$ with their control. Internally, however, early branches diverge sharply (Figure~\ref{fig:window}A, Table~\ref{tab:scale40}). The distances do not form a continuum. Branches either stay near their control ($\sd \approx 0.003$) or jump to about 0.25 (one frequency swapped) or about 0.41 (two). Jumps occur in 23/80 branches at step 25, 12/80 at step 50, 6/80 at step 75, and 3/80 at step 100. The drop from step 25 to step 100 is $0.25$ per parent (95\% CI $[0.14, 0.36]$). The number of parents with at least one jump falls from 18 to 7, 4, and 2.
+
+\paragraph{Training amplifies the perturbation.}
+Immediately after the perturbation, $\sd \approx 0.003$ at every fork step, so the perturbation itself is equally small at all steps. The divergence is created by the subsequent training, and only when the perturbation lands early.
+
+\paragraph{Sensitivity belongs to the parent.}
+Parents that jump at one fork step tend to jump at others. The Spearman correlation of per-parent mean $\sd$ is $0.80$ between steps 50 and 75 and $0.83$ between steps 50 and 100. Some parents never jump, even at step 25.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/story_fig3_window_causal.png}
+\caption{\textbf{The selection window and its causal verification ($p=59$, 40 parents).} \textbf{(A)} Subspace distance between each branch and its control. Red points are jumps; they cluster at 0.25 (one frequency swapped) and become rare by step 100. \textbf{(B)} Fraction of branches that jump at $K=2{,}000$ (blue, parent-bootstrap 95\% CI), and fraction that are still jumped after cleanup at $K=5{,}000$ (red). \textbf{(C)} Each line is one distinct frequency swap. Removing the frequency only the branch uses breaks the branch (red) but not the control (blue), and vice versa.}
+\label{fig:window}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Early-window sweep} ($p=59$, $\alpha=0.05$, $K=2{,}000$, 80 branches per step). Every branch has $\Sfunc = 1.0000$. Frequency flips are $J<1$; at $K=2{,}000$ some of these are transient (see text).}
+\label{tab:scale40}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ccccccc}
+\toprule
+Fork step & $\sd$ median & p90 & max & Jumps ($>0.10$) & Freq.\ flips ($J<1$) & Logit $L_2$ median \\
+\midrule
+25  & 0.0153 & 0.2565 & 0.4130 & 23/80 (28.7\%) & 29/80 (36.2\%) & 6.21 \\
+50  & 0.0036 & 0.1623 & 0.2487 & 12/80 (15.0\%) & 10/80 (12.5\%) & 2.89 \\
+75  & 0.0036 & 0.0103 & 0.2486 & 6/80 (7.5\%)   & 11/80 (13.8\%) & 2.82 \\
+100 & 0.0013 & 0.0047 & 0.2521 & 3/80 (3.8\%)   & 4/80 (5.0\%)   & 1.50 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Most jumps survive cleanup.}
+At $K=2{,}000$ weight decay has not finished pruning: even the control's own key-frequency set changes between $K=2{,}000$ and $K=5{,}000$ in 42 of 88 rerun pairs. We therefore reran all 44 switching or high-divergence (parent, step) pairs (88 branches) to $K=5{,}000$. Of the 44 jumps, 33 (75\%) remain jumps (Figure~\ref{fig:window}B). Of the 54 key-frequency flips, 28 (51.9\%) remain. Conversely, 8 of the 12 jumps that had $J=1$ at $K=2{,}000$ acquire a different key-frequency set once cleanup finishes. Subspace jumps are therefore the more reliable indicator; the 36.2\% flip rate in Table~\ref{tab:scale40} overstates persistent switching.
+
+\paragraph{The swaps are causal.}
+We ablated single frequencies in 16 persistent cases at $K=5{,}000$: 8 labelled as swaps and 8 superset/subset changes. Two of the labelled swaps (seed324, directions 0 and 1) converge to the same frequency sets and count as one case. One (seed328, $\{5,26\}$ vs.\ $\{5,26,29\}$) is a subset change with no branch-only frequency. In all 6 remaining distinct swaps the dissociation is complete (Figure~\ref{fig:window}C). Removing the branch-only frequency drops branch accuracy by 20.6--58.3\% and control accuracy by 0.0\%. Removing the control-only frequency drops control accuracy by 1.5--35.9\% and branch accuracy by 0.0\%. In the superset/subset cases, removing the extra branch frequency drops branch accuracy by 0.0--33.2\% and control accuracy by 0.0\%.
+
+\subsection{The window reflects competition among early candidate frequencies}
+\label{sec:competition}
+Figure~\ref{fig:hero}B--C suggests a mechanism: several frequencies grow together, and the perturbation changes which one wins. Two analyses support this across all parents (Figure~\ref{fig:competition}).
+
+\paragraph{The winners are favoured from initialization.}
+For each parent we ranked frequencies by embedding power at steps 0, 25, 50, and 100, took the top $|K|$ (where $|K|$ is the size of the parent's final key set at step 20,000), and measured their overlap with the final key set. At initialization, before any training, the overlap is already $0.37$, against $0.10$ expected by chance (Wilcoxon $p = 2\times10^{-7}$). It rises to 0.48, 0.68, and 0.82 at steps 25, 50, and 100. The same pattern holds at $p=53$ (0.44 at initialization vs.\ 0.14 by chance). Random initialization thus gives some frequencies a head start, and training mostly amplifies it.
+
+\paragraph{Perturbations promote runner-ups.}
+For the 30 frequencies that switched branches newly recruited (at $K=5{,}000$), we looked up their power rank in the shared fork-point spectrum. They are not random: 60\% rank in the top 8 of 29 (chance 28\%), with median rank 7. A perturbation does not create a new circuit; it tips the competition towards a frequency that was already a close contender. This is consistent with the lottery-ticket picture of \citet{zhong2023clock}, though a direct test would require intervening at initialization.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/story_fig4_competition.png}
+\caption{\textbf{Frequency competition.} \textbf{(A)} Overlap between the strongest frequencies at each step and the parent's final key set (40 parents, $p=59$; 95\% bootstrap CI). The final circuit is over-represented already at initialization. \textbf{(B)} Fork-point power rank of each frequency newly recruited by a switched branch. Most are runner-ups (shaded: top 8).}
+\label{fig:competition}
+\end{figure}
+
+\subsection{Which runs are redirectable, and how hard must they be pushed?}
+\label{sec:predict}
+\paragraph{Predicting sensitive parents.}
+We tested five fork-point features at step 50, chosen before analysis, as predictors of per-parent mean $\sd$, using 5-fold cross-validated rank prediction, 5,000 permutations, and Bonferroni correction ($\times 5$). Embedding Fourier concentration (\texttt{fourier\_topk}, the fraction of power in the top 5 frequencies) predicts sensitivity out of fold (cross-validated $\rho = +0.387$, permutation $p = 0.0066$, Bonferroni $p = 0.033$; raw $\rho = -0.469$; Figure~\ref{fig:pred}A). Less concentrated parents are more sensitive. At step 25 the signal is weaker (raw $\rho = -0.395$, Bonferroni $p = 0.276$).
+
+This predictor is entangled with learning speed. \texttt{fourier\_topk} correlates with step-100 validation accuracy ($\rho=+0.59$), which predicts sensitivity at least as well on its own (raw $\rho=-0.517$). Controlling for step-100 validation accuracy, the partial rank correlation of \texttt{fourier\_topk} with sensitivity falls to $-0.24$ ($p=0.14$). Controlling instead for step-50 train accuracy or for grokking step, it stays near $-0.38$ ($p\approx0.01$). With 40 parents we cannot separate the two, so we read the result as: slower, less concentrated runs remain redirectable for longer.
+
+\paragraph{Perturbation amplitude.}
+We forked the 10 strongest step-25 switchers at smaller amplitudes ($K=5{,}000$). Jumps occurred in 0/20 branches at $\alpha=10^{-4}$, 0/20 at $10^{-3}$, 1/20 at $10^{-2}$, and 15/20 at $0.05$. Perturbations comparable to numerical noise ($\alpha \le 10^{-3}$) never caused a jump. However, these parents were selected for having switched at $\alpha=0.05$, which inflates that rate. On 10 parents \emph{not} selected for switching, the jump rate rises gradually: 2/20 at $\alpha=0.02$ (1 parent), 4/20 at $0.03$ (3 parents), and 6/20 at $0.05$ (5 parents). All branches keep $\Sfunc=1.0$. Switching probability therefore grows smoothly with amplitude and varies by parent, with no single sharp threshold (Figure~\ref{fig:pred}B).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_predictor_and_dose_response.png}
+\caption{\textbf{Predictability and amplitude.} \textbf{(A)} Step-50 Fourier concentration against per-parent sensitivity (40 parents; red: mean $\sd > 0.1$). The association is largely shared with learning speed (partial $\rho$ shown). \textbf{(B)} Fraction of step-25 branches that jump, by amplitude ($K=5{,}000$; parent-bootstrap 95\% CIs). Parents selected for switching (red) overstate the rate relative to unselected parents (blue).}
+\label{fig:pred}
+\end{figure}
+
+\subsection{Realistic noise: minibatch order and a second modulus}
+\label{sec:general}
+Gaussian weight noise is a convenient probe but not a realistic training event. We therefore trained 12 new $p=59$ parents with minibatch AdamW (batch 512 of 2,784 training pairs, seeds 501--512) and forked them at steps 25, 50, and 100 ($K=5{,}000$). The order of batches is a fixed function of a batch seed and the step, so control and weight-noise branches see identical future batches. Each fork has three branches besides the control:
+\begin{itemize}
+  \item two \emph{weight-noise} branches ($\alpha=0.05$, same future batches);
+  \item one \emph{reshuffle} branch, with no weight noise but a different future batch order.
+\end{itemize}
+All 108 branches reach 100\% validation accuracy and $\Sfunc=1.0$.
+
+\paragraph{The window replicates under minibatch training.}
+Weight-noise jumps occur in 10/24 branches at step 25 (6 parents), 6/24 at step 50, and 2/24 at step 100 (1 parent). The per-parent drop from step 25 to step 100 is 0.33 (95\% CI $[0.13, 0.58]$; Figure~\ref{fig:general}A).
+
+\paragraph{Batch order alone selects the circuit.}
+Reshuffled branches jump in 8/12 parents at step 25 and in 5/12 at both step 50 and step 100 (median $\sd$ 0.157, 0.073, and 0.058; Figure~\ref{fig:general}B). Ordinary sampling noise is thus enough to decide which circuit a run ends with, and it keeps that power after the window in which a single weight kick is effective. A plausible explanation, which we have not tested, is that reshuffling perturbs every one of the $K$ subsequent steps rather than only the first. One caveat: 10 of the 36 minibatch jumps leave the key-frequency set unchanged ($J=1$), so in those cases the subspace distance partly reflects reweighting among frequencies that both runs use.
+
+\paragraph{A second modulus.}
+At $p=53$ (12 new parents, 72 branches, full-batch, $\alpha=0.05$, $K=5{,}000$), all branches reach 100\% validation accuracy and $\Sfunc=1.0$. Jumps fall from 6/24 at step 25 (maximum $\sd=0.485$) to 1/24 at steps 50 and 100. Key-frequency flips fall from 3/24 to 2/24 to 1/24. Persistent swaps include seed406 moving from $\{6,9,12,13,20\}$ to $\{3,6,12,13,20,24\}$ ($\sd=0.485$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/story_fig5_generality.png}
+\caption{\textbf{Generality.} \textbf{(A)} Fraction of branches that jump, by fork step, in four settings (parent-bootstrap 95\% CIs). Weight-noise sensitivity closes over steps 25--100 at both moduli and under minibatch training. Reshuffling the future batch order, with no weight noise, redirects the circuit more often and for longer. \textbf{(B)} Subspace distance of each reshuffled branch to its control (12 minibatch parents $\times$ 3 fork steps).}
+\label{fig:general}
+\end{figure}
+
+\subsection{Optimizer state carries circuit-relevant history}
+\label{sec:optimizer}
+\paragraph{Factorial design.}
+To separate the weights from Adam's moment buffers, we ran a $2\times2$ factorial on 5 parents (seeds 101--105) at steps 50, 150, 500, and 5,000 (280 branches, $K=5{,}000$). The two factors were weight noise ($\alpha \in \{0.05, 0.10\}$, 3 directions each) and zeroing $(m_t, v_t)$ while keeping the step counter. All branches keep $\Sfunc = 1.0$.
+\begin{itemize}
+  \item \textbf{Step 50:} weight noise alone gives mean $\sd = 0.071$, comparable to or larger than moment reset alone (0.045).
+  \item \textbf{Step 150:} moment reset alone gives $4.3\times$ the subspace divergence of weight noise alone (0.0585 vs.\ 0.0137) and $7.8\times$ the logit divergence (11.99 vs.\ 1.54).
+  \item \textbf{Step 500:} weight noise alone is almost fully repaired (0.00072), moment reset leaves 0.0161, and both together give 0.0467. The paired interaction is $+0.030$ (95\% CI $[+0.002, +0.085]$) and positive in all 5 parents. It is dominated by seed105 ($+0.141$ vs.\ $+0.001$ to $+0.003$ for the other four); its median is only 0.0026, about 1\% of a frequency swap.
+  \item \textbf{Step 5,000:} every condition recovers (moment reset 0.00000, both together 0.00010).
+\end{itemize}
+
+\paragraph{Matched controls: is it history or a large first step?}
+Zeroing $v_t$ while keeping the step counter makes the first update about $3\times$ larger than normal. The factorial alone therefore cannot tell whether moment reset acts by erasing \emph{history} or by giving a large \emph{kick}. We re-forked the same 5 parents at steps 150 and 500 with no weight noise (50 branches) under four conditions: zero $m$ only; zero $m$ and $v$ (as above); a fresh optimizer with the step counter also reset (what happens when training is resumed without optimizer state); and $m,v$ transplanted from a different parent at the same step. All branches keep $\Sfunc=1.0$. Figure~\ref{fig:optimizer} and Table~\ref{tab:adam_matched} show three results.
+\begin{enumerate}
+  \item \textbf{Momentum is irrelevant.} Zeroing $m$ alone leaves the circuit unchanged in 10/10 forks.
+  \item \textbf{Update size does not explain the effect.} Transplanted moments give a first update only 1.3--1.5$\times$ normal, yet the largest divergence: larger than zeroing in 10/10 parent--step pairs, with 3/5 jumps at step 150.
+  \item \textbf{Resuming without optimizer state behaves like zeroing.} The fresh-optimizer and zeroed-moment conditions are indistinguishable.
+\end{enumerate}
+The per-parameter second moment $v_t$ acts as a learned preconditioner. Our results indicate that it encodes trajectory-specific information during circuit formation. A $v_t$ of the right scale from the wrong run disrupts the circuit more than having none. By step 500 all effects are small (mean $\sd \le 0.024$, no jumps).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/story_fig6_optimizer.png}
+\caption{\textbf{Matched optimizer-state controls} (5 parents, no weight noise, $K=5{,}000$). Bars show mean subspace distance to the control; dots show individual parents. Bracketed numbers give the first post-fork update size relative to a normal step. Transplanting another run's moments changes the circuit most despite a near-normal update.}
+\label{fig:optimizer}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Matched optimizer-state controls} ($\alpha=0$, $N=5$ parents, $K=5{,}000$). First update is $\|\Delta\theta\|/\|\theta\|$ on the first post-fork step (control: 0.0018 at step 150, 0.0015 at step 500).}
+\label{tab:adam_matched}
+\begin{tabular}{llccc}
+\toprule
+Step & Condition & First update (median) & $\sd$ (mean) & Jumps \\
+\midrule
+150 & zero $m$                 & 0.0019 & 0.0002 & 0/5 \\
+150 & zero $m, v$              & 0.0061 & 0.0583 & 1/5 \\
+150 & fresh optimizer          & 0.0094 & 0.0593 & 1/5 \\
+150 & transplant $m, v$        & 0.0024 & 0.1341 & 3/5 \\
+\midrule
+500 & zero $m$                 & 0.0019 & 0.0000 & 0/5 \\
+500 & zero $m, v$              & 0.0057 & 0.0160 & 0/5 \\
+500 & fresh optimizer          & 0.0106 & 0.0155 & 0/5 \\
+500 & transplant $m, v$        & 0.0027 & 0.0239 & 0/5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Discussion}
+%=====================================================================
+\paragraph{What we learned.}
+A one-layer Transformer on modular addition does not settle its circuit at generalization. It settles it much earlier, while it is still fitting the training set, through a competition among frequencies that random initialization has already biased. During that window, small differences decide the winner. The differences can be a 5\% weight perturbation, a different batch order, or a different optimizer history. The loser is pruned by weight decay, and the result is a model with identical predictions but a causally different circuit.
+
+\paragraph{Relation to prior work.}
+\citet{moisescupareja2026geometry} and \citet{sager2026steered} emphasize what different runs share. We show that within that shared family, \emph{which} discrete frequencies are used is decided early and can be flipped by ordinary noise. \citet{khanh2026chimera} showed that random angular noise cannot override an already-formed weight direction. We locate the earlier period in which undirected noise \emph{does} decide the outcome. Our timing parallels the early stabilization in loss space found by \citet{frankle2020linear}, but measured at the level of causal circuits. Extending \citet{liu2026hidden}, we find that Adam's second moment carries circuit-relevant history during formation, but not after.
+
+\paragraph{Practical implications.}
+These implications are drawn from a small model and should be tested at scale before being relied on.
+\begin{itemize}
+  \item \textbf{Interpretability.} A circuit identified in one run need not be the circuit of another run with the same recipe, even when all predictions agree.
+  \item \textbf{Reproducibility.} Matching final accuracy, or even final predictions, does not reproduce the mechanism. Data order matters, and so does optimizer state.
+  \item \textbf{Checkpoint resumption.} Resuming from a checkpoint without the optimizer state, or with mismatched state, can change the mechanism during circuit formation. Later in training it does not.
+\end{itemize}
+Perturbations of numerical-noise size ($\alpha \le 10^{-3}$) did not change circuits in our experiments, so we do not claim that floating-point nondeterminism alone matters.
+
+\paragraph{Limitations.}
+\begin{enumerate}
+  \item \textbf{Scope.} We study one-layer ReLU Transformers with AdamW on modular addition. Minibatch training is tested in one setting (batch 512, 12 parents), and deeper models remain untested.
+  \item \textbf{Key-frequency threshold.} The 25\% power threshold is heuristic and flags spurious changes: at $\alpha \le 10^{-3}$, 3/20 branches have $J<1$ despite $\sd \approx 0.002$--0.035. Our circuit-identity claims therefore rest on subspace distance and causal ablation.
+  \item \textbf{Horizon.} At $K=2{,}000$ cleanup is incomplete, so Table~\ref{tab:scale40} overstates persistent frequency switching. Slow drift in Clock/Pizza diagnostics can continue beyond step 5,000 (Appendix~\ref{app:cohorts}).
+  \item \textbf{Sample sizes.} The optimizer experiments use 5 parents, and the step-500 interaction is dominated by one of them. The minibatch and $p=53$ cohorts have 12 parents each.
+  \item \textbf{Confounds.} Spectral concentration and learning speed cannot be separated with 40 parents. The window coincides with training-set fitting, so commitment may track fitting rather than generalization as such.
+  \item \textbf{Initialization.} The lottery-ticket interpretation is supported only by correlational evidence (initial spectra predict final frequencies). We did not intervene at step 0.
+\end{enumerate}
+
+\section{Conclusion}
+Identical predictions can hide different causal circuits. In modular-addition Transformers, which circuit a run ends up with is decided early, while the training set is being fitted, through competition among frequencies that initialization already biases. Weight perturbations, batch order, and optimizer history can all tip that competition, and the outcome persists through generalization and cleanup. Studying \emph{when} mechanisms are decided, not only \emph{what} they are, is necessary for interpretability results that transfer across runs.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\section{Pilot Cohorts and Unperturbed Drift}
+\label{app:cohorts}
+Before the main design we ran several pilot cohorts:
+\begin{itemize}
+  \item an 81-branch pilot (3 parents, global-norm $\alpha \in \{0.05, 0.10, 0.20\}$);
+  \item a 120-branch confirmatory cohort (5 parents, fixed endpoint at step 20,000);
+  \item a 120-branch fixed-horizon cohort ($K=5{,}000$, global-norm);
+  \item a 48-branch equal-per-tensor check (3 parents);
+  \item a 24-branch exploration at \texttt{attn\_coeff=0.75} (1 parent).
+\end{itemize}
+These established the initial drop in sensitivity between steps 50 and 150. They also showed that global-norm perturbations disproportionately disturb the MLP (about 75\% of the perturbation at $\alpha=0.20$), which motivated the equal-per-tensor design of the main study.
+
+Across 10 unperturbed parents (Figure~\ref{fig:app_parents}), the Clock/Pizza diagnostics gradient symmetricity ($S_g$) and distance irrelevance ($D_i$) keep drifting slowly between steps 5,000 and 15,000, long after 100\% validation accuracy. Leave-one-parent-out ridge regression on summary fingerprints from steps 50--5,000 did not predict final diagnostics ($R^2 \le 0.003$). Step-5,000 attention entropy correlated with concurrent $S_g$ ($r=+0.945$) but not with future drift $\Delta S_g$ ($r=-0.040$, $p=0.912$).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/final_fig1_all10_parents.png}
+\caption{\textbf{Unperturbed trajectories of 10 parents} (\texttt{attn\_coeff=0.70}). Validation accuracy reaches 100\% by steps 400--500 (left), while gradient symmetricity (centre) and distance irrelevance (right) keep drifting past step 5,000.}
+\label{fig:app_parents}
+\end{figure}
+
+\end{document}

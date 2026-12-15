@@ -1,0 +1,10 @@
+{"run_id": "parent_002_seed22_s500_ctrl_reset", "step": 2500, "train_loss": 1.6896923682452325e-07, "train_acc": 1.0, "val_loss": 3.9989689071262546e-07, "val_acc": 1.0, "param_norm": 25.891352556194025}
+{"run_id": "parent_002_seed22_s500_ctrl_reset", "step": 4500, "train_loss": 1.665241171622256e-07, "train_acc": 1.0, "val_loss": 3.8046815120651445e-07, "val_acc": 1.0, "param_norm": 25.736860774652303}
+{"run_id": "parent_002_seed22_s500_ctrl_reset", "step": 6500, "train_loss": 1.627722951980104e-07, "train_acc": 1.0, "val_loss": 3.6601389297175047e-07, "val_acc": 1.0, "param_norm": 25.640538706862557}
+{"run_id": "parent_002_seed22_s500_ctrl_reset", "step": 8500, "train_loss": 1.576623844812275e-07, "train_acc": 1.0, "val_loss": 3.4847587926378765e-07, "val_acc": 1.0, "param_norm": 25.504748799316697}
+{"run_id": "parent_002_seed22_s500_ctrl_reset", "step": 10500, "train_loss": 1.5468596359369258e-07, "train_acc": 1.0, "val_loss": 3.486008210984437e-07, "val_acc": 1.0, "param_norm": 25.409578133548166}
+{"run_id": "parent_002_seed22_s500_ctrl_reset", "step": 12500, "train_loss": 1.454678084655825e-07, "train_acc": 1.0, "val_loss": 2.8388831196934916e-07, "val_acc": 1.0, "param_norm": 25.190974314847463}
+{"run_id": "parent_002_seed22_s500_ctrl_reset", "step": 14500, "train_loss": 1.30250086272099e-07, "train_acc": 1.0, "val_loss": 1.9244664883899532e-07, "val_acc": 1.0, "param_norm": 23.91202464350026}
+{"run_id": "parent_002_seed22_s500_ctrl_reset", "step": 16500, "train_loss": 1.294083915581723e-07, "train_acc": 1.0, "val_loss": 1.8984425764756452e-07, "val_acc": 1.0, "param_norm": 23.872383035260548}
+{"run_id": "parent_002_seed22_s500_ctrl_reset", "step": 18500, "train_loss": 1.290352287242058e-07, "train_acc": 1.0, "val_loss": 1.8870632345624472e-07, "val_acc": 1.0, "param_norm": 23.860507620606075}
+{"run_id": "parent_002_seed22_s500_ctrl_reset", "step": 20000, "train_loss": 1.2881439204193157e-07, "train_acc": 1.0, "val_loss": 1.8816722047176881e-07, "val_acc": 1.0, "param_norm": 23.856143112670225}

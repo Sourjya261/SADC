@@ -1,0 +1,15 @@
+{"run_id": "parent_005_seed105_s5000_a5em02_d0", "step": 6000, "train_loss": 1.3845949808910518e-07, "train_acc": 1.0, "val_loss": 1.860756810856401e-07, "val_acc": 1.0, "param_norm": 24.223849404636802}
+{"run_id": "parent_005_seed105_s5000_a5em02_d0", "step": 7000, "train_loss": 1.373171016894048e-07, "train_acc": 1.0, "val_loss": 1.8535659762619616e-07, "val_acc": 1.0, "param_norm": 24.164353174726163}
+{"run_id": "parent_005_seed105_s5000_a5em02_d0", "step": 8000, "train_loss": 1.365213790904818e-07, "train_acc": 1.0, "val_loss": 1.838373009377392e-07, "val_acc": 1.0, "param_norm": 24.130100869654715}
+{"run_id": "parent_005_seed105_s5000_a5em02_d0", "step": 9000, "train_loss": 1.3587191460828763e-07, "train_acc": 1.0, "val_loss": 1.8261584955325816e-07, "val_acc": 1.0, "param_norm": 24.10526206222795}
+{"run_id": "parent_005_seed105_s5000_a5em02_d0", "step": 10000, "train_loss": 1.3534395293390844e-07, "train_acc": 1.0, "val_loss": 1.8183806105298572e-07, "val_acc": 1.0, "param_norm": 24.08741551450855}
+{"run_id": "parent_005_seed105_s5000_a5em02_d0", "step": 11000, "train_loss": 1.3493963990640623e-07, "train_acc": 1.0, "val_loss": 1.813321262034151e-07, "val_acc": 1.0, "param_norm": 24.07511358311451}
+{"run_id": "parent_005_seed105_s5000_a5em02_d0", "step": 12000, "train_loss": 1.346311222505392e-07, "train_acc": 1.0, "val_loss": 1.8121887990218966e-07, "val_acc": 1.0, "param_norm": 24.066617966643843}
+{"run_id": "parent_005_seed105_s5000_a5em02_d0", "step": 13000, "train_loss": 1.343906035344844e-07, "train_acc": 1.0, "val_loss": 1.8118824129942368e-07, "val_acc": 1.0, "param_norm": 24.060532075857434}
+{"run_id": "parent_005_seed105_s5000_a5em02_d0", "step": 14000, "train_loss": 1.3419007416359818e-07, "train_acc": 1.0, "val_loss": 1.8118628020147298e-07, "val_acc": 1.0, "param_norm": 24.056078929453445}
+{"run_id": "parent_005_seed105_s5000_a5em02_d0", "step": 15000, "train_loss": 1.3402467402556795e-07, "train_acc": 1.0, "val_loss": 1.8127252587873954e-07, "val_acc": 1.0, "param_norm": 24.05264798987918}
+{"run_id": "parent_005_seed105_s5000_a5em02_d0", "step": 16000, "train_loss": 1.3387885644533526e-07, "train_acc": 1.0, "val_loss": 1.813069872014239e-07, "val_acc": 1.0, "param_norm": 24.049962866278413}
+{"run_id": "parent_005_seed105_s5000_a5em02_d0", "step": 17000, "train_loss": 1.3375814944538433e-07, "train_acc": 1.0, "val_loss": 1.8130266710159049e-07, "val_acc": 1.0, "param_norm": 24.04778165568923}
+{"run_id": "parent_005_seed105_s5000_a5em02_d0", "step": 18000, "train_loss": 1.33644249444842e-07, "train_acc": 1.0, "val_loss": 1.8137534141260403e-07, "val_acc": 1.0, "param_norm": 24.04589375106347}
+{"run_id": "parent_005_seed105_s5000_a5em02_d0", "step": 19000, "train_loss": 1.3354379291286023e-07, "train_acc": 1.0, "val_loss": 1.8140406154998345e-07, "val_acc": 1.0, "param_norm": 24.04427335316534}
+{"run_id": "parent_005_seed105_s5000_a5em02_d0", "step": 20000, "train_loss": 1.3344930493985885e-07, "train_acc": 1.0, "val_loss": 1.8134528545488138e-07, "val_acc": 1.0, "param_norm": 24.04284227147756}

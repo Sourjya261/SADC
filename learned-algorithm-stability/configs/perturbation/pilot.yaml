@@ -1,0 +1,6 @@
+experiment: pilot_perturbation
+relative_norm_scales: [0.0, 0.00001, 0.0001, 0.001, 0.01]
+directions_per_scale: 8
+preserve_optimizer_state: true
+preserve_rng_state: true
+accelerator: auto

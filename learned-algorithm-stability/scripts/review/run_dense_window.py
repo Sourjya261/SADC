@@ -60,9 +60,14 @@ def main() -> None:
     ap.add_argument("--n-dirs", type=int, default=2)
     ap.add_argument("--K", type=int, default=5000)
     ap.add_argument("--out", default="outputs/dense_window/dense_window_k5000.csv")
+    ap.add_argument("--device", default="auto")
+    ap.add_argument("--threads", type=int, default=0)
+    ap.add_argument("--parents", nargs="*", default=None)
     a = ap.parse_args()
 
-    dev = resolve_device("auto")
+    if a.threads > 0:
+        torch.set_num_threads(a.threads)
+    dev = resolve_device(a.device)
     out_path = Path(a.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     rows = []
@@ -73,6 +78,9 @@ def main() -> None:
             done = {(r["parent"], int(r["fork_step"]), int(r["direction"])) for r in rows}
 
     parents = sorted(glob.glob(f"{a.ckpt_root}/parent_*"))
+    if a.parents:
+        keep = set(a.parents)
+        parents = [p for p in parents if Path(p).name in keep]
     for pdir in parents:
         par = Path(pdir).name
         for st in a.steps:

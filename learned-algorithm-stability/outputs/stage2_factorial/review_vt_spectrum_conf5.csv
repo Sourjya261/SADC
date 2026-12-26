@@ -1,0 +1,6 @@
+parent,step,n_fin,fin_freqs,vt_pctile_winners,we_pctile_winners,vt_power_winners_mean,vt_power_losers_mean,vt_ratio_win_vs_lose
+parent_001_seed101,150,3,8-9-19,0.5238,0.9286,0.034714,0.034402,1.009
+parent_002_seed102,150,5,4-10-13-28-29,0.2429,0.9214,0.027331,0.035924,0.761
+parent_003_seed103,150,5,1-4-5-12-19,0.5357,0.9286,0.034545,0.034424,1.004
+parent_004_seed104,150,3,5-9-17,0.2976,0.9643,0.027386,0.035266,0.777
+parent_005_seed105,150,3,11-19-25,0.4524,0.9167,0.033412,0.034552,0.967

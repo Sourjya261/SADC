@@ -47,9 +47,14 @@ def main():
     ap.add_argument("--n-parents", type=int, default=12)
     ap.add_argument("--gammas", nargs="+", type=float, default=[1.0, 2.0, 3.0])
     ap.add_argument("--K", type=int, default=5000)
+    ap.add_argument("--pick", choices=["top", "bottom"], default="top")
+    ap.add_argument("--device", default="auto")
+    ap.add_argument("--threads", type=int, default=0)
     ap.add_argument("--out", default="outputs/scale40/review_init_intervene.csv")
     a = ap.parse_args()
-    dev = resolve_device("auto")
+    if a.threads > 0:
+        torch.set_num_threads(a.threads)
+    dev = resolve_device(a.device)
     parents = sorted(glob.glob(f"{a.root}/parent_*"))[:a.n_parents]
     rows = []
     for pdir in parents:
@@ -62,8 +67,11 @@ def main():
         ctrl_m, ctrl_acc, ctrl_freqs = train_from_step0(ck0, p, 1, 1.0, a.K, dev, split)
         sp0 = embedding_power_spectrum(restore_training_state(ck0, device="cpu")["model"], p)
         order0 = [int(i) + 1 for i in np.argsort(sp0)[::-1]]
-        k_target = next(k for k in order0 if k not in ctrl_freqs)
-        rows.append(dict(parent=par, gamma=1.0, k_target=k_target, target_won=int(k_target in ctrl_freqs),
+        if a.pick == "top":
+            k_target = next(k for k in order0 if k not in ctrl_freqs)
+        else:
+            k_target = next(k for k in reversed(order0) if k not in ctrl_freqs)
+        rows.append(dict(parent=par, pick=a.pick, gamma=1.0, k_target=k_target, target_won=int(k_target in ctrl_freqs),
                          val_acc=round(ctrl_acc, 4), S_func=1.0, subspace_dist=0.0, freq_jaccard=1.0,
                          end_freqs="-".join(map(str, sorted(ctrl_freqs)))))
         for g in a.gammas:
@@ -73,7 +81,7 @@ def main():
             fa = compute_functional_agreement(bm, ctrl_m, split.dataset.inputs)
             sd = topk_subspace_dist(bm, ctrl_m, p)
             j = jaccard(bfreqs, ctrl_freqs)
-            rows.append(dict(parent=par, gamma=g, k_target=k_target, target_won=int(k_target in bfreqs),
+            rows.append(dict(parent=par, pick=a.pick, gamma=g, k_target=k_target, target_won=int(k_target in bfreqs),
                              val_acc=round(bacc, 4), S_func=round(fa["functional_agreement"], 4),
                              subspace_dist=round(sd, 6), freq_jaccard=round(j, 4),
                              end_freqs="-".join(map(str, sorted(bfreqs)))))

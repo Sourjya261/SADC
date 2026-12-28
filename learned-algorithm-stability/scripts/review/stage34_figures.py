@@ -73,7 +73,7 @@ def fig_vt_mechanism():
     ax.set_xticklabels(labs, fontsize=8)
     ax.set_ylim(-0.005, 0.195)
     ax.set_ylabel("Subspace distance (bar = median)")
-    ax.set_title("B. Where $v_t$ history lives ($N=5$)")
+    ax.set_title("B. Layer-wise $v_t$ transplant ($N=5$)")
 
     # Panel C: W_E v_t doubled-harmonic spectrum (N=40)
     ax = axes[2]
@@ -106,7 +106,7 @@ def fig_vt_mechanism():
     ax.set_ylim(0, 1.02)
     ax.set_ylabel("Mean percentile rank in $\\mathrm{DFT}(v_t)$")
     ax.legend(frameon=False, fontsize=7, loc="upper left")
-    ax.set_title("C. $v_t$ encodes $2k$ mod $p$ ($N=40$)")
+    ax.set_title("C. $2k$ mod $p$ in $\\mathrm{DFT}(v_t)$ ($N=40$)")
 
     fig.tight_layout()
     fig.savefig(FIG / "story_fig8_vt_mechanism.png", bbox_inches="tight")

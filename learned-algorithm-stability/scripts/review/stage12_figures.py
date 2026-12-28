@@ -74,7 +74,7 @@ def fig_adam_7cond():
             ax.set_ylabel("Subspace distance to control ($K=5{,}000$)")
     fig.text(
         0.5, -0.02,
-        "[X×]: median first post-fork update size relative to control. Transplanting $v_t$ alone reproduces full $(m,v)$ redirection at normal update size; $m_t$ alone has negligible effect.",
+        "[X×]: median first post-fork update size relative to control. Transplanting $v_t$ alone reproduces full $(m,v)$ representation shift at normal update size; $m_t$ alone has negligible effect.",
         ha="center", fontsize=7.8,
     )
     fig.tight_layout()

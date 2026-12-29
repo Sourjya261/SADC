@@ -23,4 +23,4 @@ for root in ["outputs/scale40/checkpoints", "outputs/mod53/checkpoints"]:
             topk = set(int(i) + 1 for i in np.argsort(sp)[::-1][:len(fin)]); top.append(len(topk & fin) / len(fin))
         if pct:
             nf = len(sp); print(f"  step {s:3d}: mean pctile of final freqs={np.mean(pct):.3f} (null .5, Wilcoxon p={wilcoxon(np.array(pct)-.5).pvalue:.2g}); "
-                  f"top-|K| overlap={np.mean(top):.3f} (null≈{np.mean([len(key_frequencies(spec(p+'/step_020000.pt'))) for p in parents[:5]])/nf:.3f})")
+                  f"top-|K| overlap={np.mean(top):.3f} (null≈{np.mean([len(key_frequencies(spec(p+'/step_020000.pt'))) for p in parents])/nf:.3f})")

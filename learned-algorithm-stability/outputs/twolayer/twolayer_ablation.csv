@@ -1,0 +1,16 @@
+parent,step,dir,freq_set_only_in,freq,branch_acc_drop,ctrl_acc_drop,branch_base,ctrl_base
+parent_002_seed702,50,1,ctrl,10,0.0,0.3128,1.0,0.9989
+parent_002_seed702,50,1,branch,15,0.0965,-0.0006,1.0,0.9989
+parent_002_seed702,50,1,branch,19,0.114,0.0,1.0,0.9989
+parent_002_seed702,50,1,both,21,0.7222,0.3516,1.0,0.9989
+parent_002_seed702,50,1,both,22,0.5254,0.1637,1.0,0.9989
+parent_006_seed706,10,1,ctrl,2,0.0,0.1103,1.0,0.9989
+parent_006_seed706,10,1,branch,8,0.4404,0.0,1.0,0.9989
+parent_006_seed706,10,1,branch,16,0.0034,0.0,1.0,0.9989
+parent_006_seed706,10,1,both,14,0.4209,0.1077,1.0,0.9989
+parent_006_seed706,10,1,both,18,0.2206,0.3238,1.0,0.9989
+parent_008_seed708,10,1,branch,14,0.1999,0.0,1.0,1.0
+parent_008_seed708,10,1,ctrl,17,0.0715,0.1307,1.0,1.0
+parent_008_seed708,10,1,ctrl,20,0.0882,0.0342,1.0,1.0
+parent_008_seed708,10,1,both,10,0.5432,0.5027,1.0,1.0
+parent_008_seed708,10,1,both,19,0.4424,0.3746,1.0,1.0

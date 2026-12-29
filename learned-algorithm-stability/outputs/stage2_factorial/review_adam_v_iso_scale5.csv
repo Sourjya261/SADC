@@ -1,0 +1,11 @@
+parent,donor,step,cond,first_update_rel,end_val_acc,end_S_func,end_logit_l2,end_subspace_dist,end_freq_jaccard
+parent_001_seed301,parent_002_seed302,150,transplant_v,0.002416,1.0,1.0,3.7283,0.076336,1.0
+parent_001_seed301,parent_002_seed302,150,transplant_m,0.003755,1.0,1.0,0.9874,0.000982,1.0
+parent_002_seed302,parent_003_seed303,150,transplant_v,0.002825,1.0,1.0,7.8704,0.11152,1.0
+parent_002_seed302,parent_003_seed303,150,transplant_m,0.002887,1.0,1.0,1.1925,0.009398,1.0
+parent_003_seed303,parent_004_seed304,150,transplant_v,0.002357,1.0,1.0,4.5782,0.067612,1.0
+parent_003_seed303,parent_004_seed304,150,transplant_m,0.003137,1.0,1.0,3.3735,0.005956,1.0
+parent_004_seed304,parent_005_seed305,150,transplant_v,0.00223,1.0,1.0,7.0534,0.095274,1.0
+parent_004_seed304,parent_005_seed305,150,transplant_m,0.002995,1.0,1.0,0.3411,0.000454,1.0
+parent_005_seed305,parent_001_seed301,150,transplant_v,0.002302,1.0,1.0,3.6518,0.195442,1.0
+parent_005_seed305,parent_001_seed301,150,transplant_m,0.003438,1.0,1.0,0.6811,0.001226,1.0

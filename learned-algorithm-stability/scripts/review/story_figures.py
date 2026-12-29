@@ -34,7 +34,7 @@ def fig_hero():
     ax.bar(np.arange(1, 30), s0, color=[focus[k][1] if k in focus else "#cfd8dc" for k in range(1, 30)])
     ax.set_title("A. Shared checkpoint (step 25)"); ax.set_xlabel("Fourier frequency $k$"); ax.set_ylabel("Embedding power (normalized)")
     ax.text(0.97, 0.95, "val acc = 0%\nno circuit yet", transform=ax.transAxes, ha="right", va="top", fontsize=8)
-    for i, (S, ttl) in enumerate([(ctrl, "B. Control (no perturbation)"), (br, r"C. Branch ($\alpha=0.05$ weight noise)")]):
+    for i, (S, ttl) in enumerate([(ctrl, "B. Control (no perturbation)"), (br, r"C. Branch ($\alpha=0.05$ noise)")]):
         ax = fig.add_subplot(gs[1 + i])
         for k, (lab, c) in focus.items(): ax.plot(steps, S[:, k - 1], color=c, lw=1.8 if k in (11, 19) else 1.0, label=lab)
         ax.set_xscale("log"); ax.set_xlabel("Training step"); ax.set_title(ttl); ax.set_ylim(0, max(ctrl.max(), br.max()) * 1.05)
@@ -45,7 +45,7 @@ def fig_hero():
     labs = ["ablate 11", "ablate 19"]; b = [get(11).branch_acc_drop, get(19).branch_acc_drop]; c = [get(11).ctrl_acc_drop, get(19).ctrl_acc_drop]
     x = np.arange(2); ax.bar(x - 0.18, c, 0.36, color=BLUE, label="control"); ax.bar(x + 0.18, b, 0.36, color=RED, label="branch")
     ax.set_xticks(x); ax.set_xticklabels(labs); ax.set_ylabel("Accuracy drop when frequency removed"); ax.legend(fontsize=7, frameon=False)
-    ax.set_title("D. Removing freq 19 breaks only the branch")
+    ax.set_title("D. Single-freq. ablation")
     fig.text(0.5, -0.04, "Both runs end at 100% validation accuracy and give identical predictions on all $59^2$ inputs (parent seed313, $K=5{,}000$).", ha="center", fontsize=8.5)
     fig.tight_layout(); fig.savefig(FIG / "story_fig1_one_case.png", bbox_inches="tight"); plt.close(fig)
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Causal check: ablate individual Fourier frequencies from W_E in a branch and its control; compare accuracy drops.
 Re-creates each branch deterministically (same ckpt, tensor_wise alpha=0.05, pert_seed=1000+direction, K=5000)."""
-import csv, sys, copy
+import argparse, csv, sys, copy
 from pathlib import Path
 import numpy as np, torch
 sys.path.insert(0, "scripts")
@@ -9,6 +9,11 @@ from run_fixed_horizon import run_horizon_branch
 from algostab.data import create_fixed_splits
 from algostab.analysis.fourier_analysis import embedding_power_spectrum, key_frequencies
 from algostab.utils.reproducibility import resolve_device
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--all", action="store_true", help="Run all persistent J<1 cases instead of sampling.")
+ap.add_argument("--out", default="outputs/scale40/ablation.csv")
+args = ap.parse_args()
 
 P = 59
 dev = resolve_device("auto")
@@ -32,9 +37,11 @@ rows = list(csv.DictReader(open("outputs/scale40/persist_k5000.csv")))
 S = lambda x: set(int(i) for i in x.split("-")) if x else set()
 sel = [r for r in rows if S(r["end_freqs_branch"]) != S(r["end_freqs_ctrl"])]
 sw = [r for r in sel if not (S(r["end_freqs_branch"]) <= S(r["end_freqs_ctrl"]) or S(r["end_freqs_branch"]) >= S(r["end_freqs_ctrl"]))]
-oth = [r for r in sel if r not in sw][:: max(1, len(sel) // 14)][:8]
+oth = [r for r in sel if r not in sw]
+if not args.all:
+    oth = oth[:: max(1, len(sel) // 14)][:8]
 cache = {}
-out = Path("outputs/scale40/ablation.csv").open("w", newline="")
+out = Path(args.out).open("w", newline="")
 w = csv.writer(out); w.writerow(["parent", "step", "dir", "type", "freq_set_only_in", "freq", "branch_acc_drop", "ctrl_acc_drop", "branch_base", "ctrl_base"])
 for r in sw + oth:
     pid, st, d = r["parent_id"], int(r["fork_step"]), int(r["direction"])

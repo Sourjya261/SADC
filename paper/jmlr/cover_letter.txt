@@ -1,0 +1,40 @@
+Dear Editors-in-Chief and Action Editors of the Journal of Machine Learning Research,
+
+I am pleased to submit the manuscript titled:
+
+  "Same Answers, Different Circuits: When Training Noise Decides Which Fourier Circuit a Transformer Learns"
+
+for consideration as a regular research article in the Journal of Machine Learning Research (JMLR).
+
+1. Prior Publication & Originality
+This manuscript has not been published previously in any journal or conference, and is not under simultaneous consideration at any other venue. The complete code, configurations, and summary CSVs supporting all reported experiments are publicly available at https://github.com/Sourjya261/SADC.
+
+2. Author Consent
+I am the sole author (Sourjya Mukherjee, Independent Researcher, sourjyamukherjee261@gmail.com) and consent to this submission and review by JMLR.
+
+3. Funding and Conflicts of Interest
+This work received no third-party funding or support during the past 36 months; all experiments were executed on local Apple Silicon hardware. I declare no competing financial interests and no conflicts of interest with any JMLR Action Editors or suggested reviewers.
+
+4. Suggested Action Editors
+(Please verify current Action Editor status at https://www.jmlr.org/editorial-board.html before submitting)
+- Maya Gupta (Google Research) — interpretable machine learning, stochastic gradient descent, optimization
+- Lorin Crawford (Microsoft Research / Brown University) — deep learning, interpretability
+- Moritz Hardt (Max Planck Institute for Intelligent Systems / ETH Zurich) — learning theory, optimization
+- Rahul Mazumder (MIT) — optimization, sparsity, neural network structure
+
+5. Suggested Reviewers (no conflicts of interest)
+- Neel Nanda — mechanistic interpretability, progress measures for grokking
+- Ziqian Zhong — Clock/Pizza circuits in modular addition Transformers
+- Bilal Chughtai — universality and seed-dependent representations in group operations
+- Jonathan Love — geometry and topology of modular-addition representations
+- Jianliang He — Fourier feature competition and grokking dynamics
+
+6. Keywords
+mechanistic interpretability, grokking, modular arithmetic, training dynamics, optimizer state
+
+Thank you for considering this submission.
+
+Sincerely,
+Sourjya Mukherjee
+Independent Researcher
+sourjyamukherjee261@gmail.com
